@@ -93,6 +93,7 @@ const codeMessage = (code) =>
 /* ---------- חיבור לוואטסאפ ---------- */
 let lastQr = null;   // ה-QR האחרון, לסריקה מעמוד /qr
 let ready = false;   // האם הבוט מחובר ומוכן
+let authing = false; // נסרק, ממתין לסיום הטעינה
 let client;
 
 async function buildAuthStrategy() {
@@ -117,7 +118,7 @@ async function startWhatsApp() {
       headless: true,
       executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
       // דגלים שחוסכים זיכרון ומתאימים לשרת
-      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-zygote', '--single-process', '--disable-extensions', '--disable-site-isolation-trials', '--renderer-process-limit=1', '--disable-features=site-per-process,Translate,BackForwardCache,MediaRouter,OptimizationHints', '--js-flags=--max-old-space-size=256', '--disk-cache-size=1', '--media-cache-size=1', '--no-first-run', '--mute-audio'],
+      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-zygote', '--disable-extensions', '--disable-site-isolation-trials', '--renderer-process-limit=1', '--disable-features=site-per-process,Translate,BackForwardCache,MediaRouter,OptimizationHints', '--js-flags=--max-old-space-size=256', '--disk-cache-size=1', '--media-cache-size=1', '--no-first-run', '--mute-audio'],
     },
   });
 
@@ -127,14 +128,16 @@ async function startWhatsApp() {
     console.log('סרקו את ה-QR (בטלפון: וואטסאפ ← מכשירים מקושרים ← קישור מכשיר), או פתחו את /qr בדפדפן:');
     qrcodeTerminal.generate(qr, { small: true });
   });
-  client.on('authenticated', () => console.log('אומת מול וואטסאפ'));
+  client.on('authenticated', () => { authing = true; lastQr = null; console.log('אומת מול וואטסאפ – טוען…'); });
   client.on('remote_session_saved', () => console.log('החיבור נשמר ב-MongoDB'));
-  client.on('ready', () => { ready = true; lastQr = null; console.log('הבוט מחובר ומוכן'); });
+  client.on('ready', () => { ready = true; authing = false; lastQr = null; console.log('הבוט מחובר ומוכן'); });
   client.on('auth_failure', (m) => { ready = false; console.error('כשל באימות:', m); });
-  client.on('disconnected', (reason) => {
-    ready = false;
-    console.error('החיבור לוואטסאפ נותק:', reason, '– מתחבר מחדש בעוד 10 שניות');
-    setTimeout(() => client.initialize().catch((e) => console.error(e)), 10000);
+  // אחרי ניתוק – יוצאים, והשרת (Docker/Render) מפעיל את הבוט מחדש מאפס. זה היציב ביותר.
+  client.on('disconnected', async (reason) => {
+    ready = false; authing = false; lastQr = null;
+    console.error('החיבור לוואטסאפ נותק:', reason, '– מפעיל מחדש');
+    try { await client.destroy(); } catch (_) {}
+    setTimeout(() => process.exit(1), 2000);
   });
 
   // הודעה נכנסת: עונים רק למספרים מהרשימה, ורק על הפקודה "קוד" / ‎!code
@@ -182,7 +185,7 @@ function requireSecret(req, res, next) {
 }
 
 // בדיקת חיים – לשירות "פינג" שמונע מהשרת החינמי להירדם
-app.get('/health', (req, res) => res.json({ ok: true, whatsapp: ready ? 'ready' : lastQr ? 'waiting_for_qr' : 'starting' }));
+app.get('/health', (req, res) => res.json({ ok: true, whatsapp: ready ? 'ready' : authing ? 'authenticating' : lastQr ? 'waiting_for_qr' : 'starting' }));
 
 // עמוד לסריקת ה-QR מהדפדפן (בפעם הראשונה בלבד): ‎/qr?key=API_SECRET
 app.get('/qr', async (req, res) => {
@@ -190,6 +193,7 @@ app.get('/qr', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const page = (body) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="15"><body dir="rtl" style="font-family:Arial;text-align:center;padding:30px">${body}</body>`;
   if (ready) return res.send(page('<h2>✅ הבוט מחובר לוואטסאפ</h2><p>אין צורך לסרוק.</p>'));
+  if (authing) return res.send(page('<h2>✔ נסרק – טוען את וואטסאפ…</h2><p>זה יכול לקחת כמה דקות. אל תסגרו את וואטסאפ בטלפון.</p>'));
   if (!lastQr) return res.send(page('<h2>מתחבר…</h2><p>העמוד יתרענן לבד.</p>'));
   const img = await QRCode.toDataURL(lastQr, { width: 320, margin: 1 });
   res.send(page(`<h2>סרקו עם הטלפון של מספר הבוט</h2><p>וואטסאפ ← מכשירים מקושרים ← קישור מכשיר</p><img src="${img}" alt="QR"><p style="color:#777">העמוד מתרענן כל 15 שניות</p>`));
@@ -218,9 +222,9 @@ app.listen(PORT, () => console.log(`השרת פועל על פורט ${PORT}`));
 async function startWithRetry() {
   try { await startWhatsApp(); }
   catch (e) {
-    console.error('הפעלת וואטסאפ נכשלה, מנסה שוב בעוד 30 שניות:', e.message);
+    console.error('הפעלת וואטסאפ נכשלה, מפעיל מחדש בעוד 20 שניות:', e.message);
     try { await client?.destroy(); } catch (_) {}
-    setTimeout(startWithRetry, 30000);
+    setTimeout(() => process.exit(1), 20000);
   }
 }
 startWithRetry();
