@@ -110,8 +110,10 @@ function clearBrowserLocks(dir) {
 
 async function buildAuthStrategy() {
   clearBrowserLocks('./.wwebjs_auth');
-  if (!MONGODB_URI) {
-    console.log('אין MONGODB_URI – החיבור נשמר בתיקייה המקומית .wwebjs_auth');
+  // ברירת מחדל: שמירה על הדיסק המקומי. שמירה ב-MongoDB רק אם הוגדר במפורש USE_REMOTE_AUTH=1
+  // (לרכיב השמירה המרוחקת של הספרייה יש באג שמפיל את הבוט אחרי החיבור)
+  if (!MONGODB_URI || process.env.USE_REMOTE_AUTH !== '1') {
+    console.log('החיבור לוואטסאפ נשמר בתיקייה המקומית .wwebjs_auth');
     return new LocalAuth({ clientId: 'kenes' });
   }
   // בענן: שומרים את החיבור ב-MongoDB, כדי שאחרי הפעלה מחדש לא צריך לסרוק שוב
