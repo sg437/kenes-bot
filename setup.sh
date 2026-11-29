@@ -45,8 +45,9 @@ if [ -d "$APP_DIR/.git" ]; then git -C "$APP_DIR" pull -q; else rm -rf "$APP_DIR
 docker build -q -t kenes-bot "$APP_DIR" >/dev/null
 docker network inspect kenes >/dev/null 2>&1 || docker network create kenes >/dev/null
 docker rm -f bot >/dev/null 2>&1 || true
+# החיבור לוואטסאפ נשמר על דיסק השרת (volume) – שורד הפעלות מחדש בלי סריקה חוזרת
 docker run -d --name bot --restart unless-stopped --network kenes --env-file "$ENV_FILE" \
-  kenes-bot >/dev/null
+  -e MONGODB_URI= -v wa_auth:/app/.wwebjs_auth kenes-bot >/dev/null
 
 echo "== 5/5 כתובת מאובטחת (https) =="
 IP=$(curl -fsS -H 'Metadata-Flavor: Google' \

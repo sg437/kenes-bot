@@ -96,7 +96,20 @@ let ready = false;   // האם הבוט מחובר ומוכן
 let authing = false; // נסרק, ממתין לסיום הטעינה
 let client;
 
+/** מוחק קבצי נעילה של הדפדפן שנשארו מהפעלה קודמת (אחרת הדפדפן לא עולה) */
+function clearBrowserLocks(dir) {
+  const fs = require('fs'), path = require('path');
+  if (!fs.existsSync(dir)) return;
+  for (const name of fs.readdirSync(dir)) {
+    const full = path.join(dir, name);
+    let st; try { st = fs.lstatSync(full); } catch (_) { continue; }
+    if (/^Singleton(Lock|Socket|Cookie)$/.test(name)) { try { fs.unlinkSync(full); } catch (_) {} }
+    else if (st.isDirectory()) clearBrowserLocks(full);
+  }
+}
+
 async function buildAuthStrategy() {
+  clearBrowserLocks('./.wwebjs_auth');
   if (!MONGODB_URI) {
     console.log('אין MONGODB_URI – החיבור נשמר בתיקייה המקומית .wwebjs_auth');
     return new LocalAuth({ clientId: 'kenes' });
