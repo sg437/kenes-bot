@@ -1,0 +1,1020 @@
+<title>כנס הרבנים 85</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Assistant:wght@400;600;700&display=swap">
+<style>
+/* Layout: operations board — summary tiles on top, one working list below, a side drawer for each rabbi. */
+:root{
+  --bg:#f3edf1; --surface:#fffdf8; --surface2:#f2eaef; --line:#e3d6df;
+  --ink:#2f092c; --muted:#6c5869; --accent:#5a2d63; --accent-soft:#f0e4ef; --gold:#8a6787;
+  --band:#4f2a55; --band-ink:#fff8ea; --band-muted:#e9d9e6;
+  --ok:#1f7a4d; --ok-soft:#e1f3ea; --warn:#a86512; --warn-soft:#fbefdc; --bad:#b0352f; --bad-soft:#f8e3e1;
+  --shadow:0 1px 2px rgba(47,9,44,.06),0 4px 14px rgba(47,9,44,.05);
+  --f-display:"Frank Ruhl Libre","David Libre","Times New Roman",serif;
+  --f-body:"Assistant","Segoe UI",Arial,sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1b1219; --surface:#251a23; --surface2:#2e212c; --line:#3e2e3b;
+  --ink:#f1e8ef; --muted:#b4a1b0; --accent:#d2a9d4; --accent-soft:#3a2537; --gold:#cfa9c9;
+  --band:#3b2939; --band-ink:#f8f1e2; --band-muted:#d9c8d4;
+  --ok:#5cc690; --ok-soft:#173528; --warn:#e5a654; --warn-soft:#3a2b14; --bad:#ec7f78; --bad-soft:#3d1d1c;
+  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1b1219; --surface:#251a23; --surface2:#2e212c; --line:#3e2e3b;
+  --ink:#f1e8ef; --muted:#b4a1b0; --accent:#d2a9d4; --accent-soft:#3a2537; --gold:#cfa9c9;
+  --band:#3b2939; --band-ink:#f8f1e2; --band-muted:#d9c8d4;
+  --ok:#5cc690; --ok-soft:#173528; --warn:#e5a654; --warn-soft:#3a2b14; --bad:#ec7f78; --bad-soft:#3d1d1c;
+  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
+.wrap{max-width:1280px;margin:0 auto;padding-block:0 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* header band (invitation colors) */
+header.band{background:var(--band);color:var(--band-ink);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:18px}
+.bandin{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between}
+.logos{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logos img{height:76px;width:auto;display:block}
+.logos .l85{height:86px}
+.logos .sep{width:1px;align-self:stretch;background:var(--band-muted);opacity:.5}
+.brand .eyebrow{font-size:13px;letter-spacing:.04em;color:var(--band-muted);font-weight:600}
+.brand h1{font-family:var(--f-display);font-weight:900;font-size:clamp(32px,4.6vw,46px);margin:2px 0 0;line-height:1.1;text-wrap:balance;color:var(--band-ink)}
+header.band{border-bottom:4px solid #a58aa0}
+.evt{display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;color:var(--band-muted);font-size:14px;max-width:520px}
+.evt a{color:var(--band-ink)}
+.count{display:flex;align-items:baseline;gap:6px;color:var(--band-ink)}
+.count b{font-family:var(--f-display);font-size:34px;font-weight:900;color:var(--band-ink)}
+.sync{font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--band-muted);display:inline-block}
+.sync.live i{background:#7be0a8} .sync.err i{background:#ffb3ad}
+header.band .btn{background:transparent;color:var(--band-ink);border-color:var(--band-muted)}
+header.band .btn:hover{background:rgba(255,255,255,.12)}
+
+@media (max-width:560px){.logos img{height:46px}.logos .l85{height:52px}}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 12px;text-align:right;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;min-width:0;transition:border-color .15s,transform .15s}
+.tile:hover{border-color:var(--accent);transform:translateY(-1px)}
+.tile .lbl{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.tile .big{font-family:var(--f-display);font-weight:900;font-size:38px;line-height:1.05}
+.tile .big small{font-size:17px;color:var(--muted);font-weight:700;font-family:var(--f-body)}
+.tile .sub{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px}
+.tile .sub b{color:var(--ink)}
+.bar{height:6px;border-radius:4px;background:var(--surface2);overflow:hidden;display:flex;margin-top:6px}
+.bar span{display:block;height:100%}
+.tile.t-ok .big{color:var(--ok)} .tile.t-warn .big{color:var(--warn)} .tile.t-acc .big{color:var(--accent)}
+
+/* tabs + filters */
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+nav.tabs a{padding:9px 14px;text-decoration:none;color:var(--muted);font-weight:700;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs a[aria-current="page"]{color:var(--accent);border-color:var(--accent)}
+nav.tabs .cnt{font-size:12px;background:var(--surface2);border-radius:10px;padding:0 7px;margin-inline-start:5px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.filters input[type=search]{flex:1 1 220px;min-width:0}
+.inp,select.inp,textarea.inp{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+textarea.inp{width:100%;min-height:64px;resize:vertical}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-weight:700}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.small{padding:4px 10px;font-size:13px}
+.btn.danger{color:var(--bad)}
+.muted{color:var(--muted)}
+.chiprow{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+.fchip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+/* table */
+.tablebox{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow-x:auto;box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;min-width:860px}
+th{font-size:12.5px;text-align:right;color:var(--muted);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface2);position:sticky;top:0}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--accent-soft)}
+tbody tr:last-child td{border-bottom:0}
+.nm{font-weight:700}
+.where{font-size:13px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap;background:var(--surface2);color:var(--muted)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.acc{background:var(--accent-soft);color:var(--accent)}
+.listtag{font-size:12px;color:var(--gold);font-weight:700;white-space:nowrap}
+select.rsvp{border:1px solid var(--line);border-radius:999px;padding:3px 8px;font-size:13px;font-weight:700;background:var(--surface)}
+select.rsvp.s-yes{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+select.rsvp.s-no{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+select.rsvp.s-maybe,select.rsvp.s-invited{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.more{text-align:center;padding:12px}
+
+/* boards (reminders / cars / parking) */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0}
+.col h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.card{border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:8px;cursor:pointer;background:var(--bg)}
+.card:hover{border-color:var(--accent)}
+.card .row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.card .meta{font-size:13px;color:var(--muted)}
+.summary{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:14px;font-size:14px;color:var(--muted)}
+.summary b{color:var(--ink);font-size:16px}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(47,9,44,.35);z-index:20}
+aside.drawer{position:fixed;top:0;bottom:0;left:0;width:min(520px,100%);background:var(--surface);z-index:21;box-shadow:0 0 40px rgba(0,0,0,.25);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px)}
+.dhead{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.dhead h2{font-family:var(--f-display);margin:0;font-size:24px;line-height:1.15}
+.dbody{overflow-y:auto;padding:14px 18px 30px;display:flex;flex-direction:column;gap:18px}
+fieldset{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 14px;margin:0;min-width:0}
+legend{font-weight:700;padding:0 6px;color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:480px){.grid2{grid-template-columns:1fr}}
+/* טלפון: כל טבלה הופכת לכרטיסים, בלי גלילה הצידה */
+@media (max-width:640px){
+ .tablebox{overflow-x:visible}
+ .tablebox>table{min-width:0!important}
+ .tablebox>table>thead{display:none}
+ .tablebox>table>tbody>tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+ .tablebox>table>tbody>tr>td{display:block;padding:0!important;border:0!important;max-width:100%}
+ .tablebox>table>tbody>tr>td:first-child{flex:1 1 100%}
+ .tablebox>table>tbody>tr>td:empty{display:none}
+ .tablebox>table>tbody>tr>td:has(>.pill.nil:only-child),.tablebox>table>tbody>tr>td:has(>.muted:only-child){display:none}
+}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600;min-width:0}
+label.f .inp{color:var(--ink);font-weight:400}
+label.ck{display:flex;align-items:center;gap:8px;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;font-weight:700;font-size:13.5px}
+.seg button[aria-pressed="true"].v-yes{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.seg button[aria-pressed="true"].v-no{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+.seg button[aria-pressed="true"].v-maybe,.seg button[aria-pressed="true"].v-invited{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+.seg button[aria-pressed="true"].v-none,.seg button[aria-pressed="true"].v-m{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.stamp{font-size:12px;color:var(--muted)}
+.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-weight:700;z-index:30;font-size:14px}
+.notice{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-weight:600}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.drivestamp{font-size:12px;color:var(--muted)}
+.listbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:18px 0 12px}
+.listbar .lbl{font-weight:700;color:var(--muted);font-size:13px;margin-inline-end:4px}
+.lchip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:700;display:inline-flex;gap:6px;align-items:center}
+.lchip .n{font-size:12px;color:var(--muted);font-weight:600}
+.lchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.lchip[aria-pressed="true"] .n{color:var(--surface);opacity:.85}
+.lchip .box{width:14px;height:14px;border:1.5px solid currentColor;border-radius:3px;display:inline-grid;place-items:center;font-size:11px;line-height:1}
+.selnote{font-size:13px;color:var(--muted)}
+.owner{font-size:12.5px;font-weight:700;color:var(--accent)}
+.task{border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:8px;background:var(--bg)}
+.task .row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.task.done .ttl{text-decoration:line-through;color:var(--muted)}
+.wrap>.tiles{margin-top:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="band" dir="rtl" lang="he">
+  <div class="bandin">
+    <div class="logos">
+      <img class="l85" src="logo-85.svg" alt="85 – מאז, לדורות">
+      <span class="sep" aria-hidden="true"></span>
+      <img src="logo-org.svg" alt="המרכז הארצי למען טהרת המשפחה">
+    </div>
+    <div class="brand">
+      <div class="eyebrow">אסיפת רבנים מיוחדת · כשרות המקוואות</div>
+      <h1>כנס הרבנים</h1>
+    </div>
+    <div class="evt">
+      <div class="count" id="countdown"></div>
+      <div id="evtInfo"></div>
+      <span class="sync" id="sync"><i></i><span>מתחבר…</span></span>
+      <button class="btn small" id="driveBtn" hidden>סנכרון מהדרייב</button>
+    </div>
+  </div>
+</header>
+<div class="wrap" dir="rtl" lang="he">
+
+  <div id="notice"></div>
+  <section class="listbar" id="listbar" aria-label="בחירת רשימות"></section>
+  <section class="tiles" id="tiles" aria-label="סיכום"></section>
+
+  <nav class="tabs" id="tabs">
+    <a href="#list" data-v="list">רשימת הרבנים</a>
+    <a href="#reminders" data-v="reminders">תזכורות</a>
+    <a href="#cars" data-v="cars">ארגון רכב</a>
+    <a href="#parking" data-v="parking">חניות</a>
+    <a href="#tasks" data-v="tasks">משימות צוות</a>
+    <a href="#event" data-v="event">פרטי הכנס</a>
+  </nav>
+
+  <main id="view"></main>
+</div>
+
+<div id="drawerHost"></div>
+<div id="toastHost"></div>
+
+<script>
+(function(){
+"use strict";
+const LIST_DEFAULT={a:"הזמנה דרג א",shk:"רבני שכונות וקהילות",cities:"רבני ערים",nbh:"רבני שכונה",reg:"רבנים אזוריים",ysh:"רבנים ביישובים",mdt:"ראשי מועצות דתיות",rc:"ראשי מועצות",inv:"מוזמנים"};
+const RSVP={none:"טרם הוזמן",invited:"הוזמן – ממתין",maybe:"בבירור",yes:"אישר הגעה",no:"לא מגיע"};
+const RSVP_CLS={none:"",invited:"warn",maybe:"warn",yes:"ok",no:"bad"};
+const MODE={"":"לא נקבע",self:"מגיע ברכב פרטי",need:"צריך הסעה",arranged:"הסעה סודרה",other:"מגיע בעצמו (תח״צ / אחר)"};
+
+const S={rows:[],all:[],byId:new Map(),lists:{...LIST_DEFAULT},event:{},loaded:false,canWrite:true,
+  sync:null,syncing:false,view:"list",q:"",list:"",status:"",city:"",tileFilter:"",limit:150,open:null,uid:null,
+  sel:new Set(),owner:"",staff:[],tasks:[],bulk:null,showDone:false};
+try{const v=JSON.parse(localStorage.getItem("kenes.sel")||"[]");if(Array.isArray(v))S.sel=new Set(v)}catch(_){}
+const saveSel=()=>{try{localStorage.setItem("kenes.sel",JSON.stringify([...S.sel]))}catch(_){}};
+const R=()=>S.sel.size?S.rows.filter(r=>S.sel.has(r.list)):S.rows;
+const selName=()=>S.sel.size?[...S.sel].map(k=>S.lists[k]||k).join(" + "):"כל הרשימות";
+let db=null,user=null;
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmtDate=s=>{if(!s)return"";const [y,m,d]=s.split("-");return `${+d}.${+m}`};
+const g=(o,p)=>p.split(".").reduce((a,k)=>a==null?a:a[k],o);
+function toast(t){const h=$("#toastHost");h.innerHTML=`<div class="toast" role="status">${esc(t)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>h.innerHTML="",2200)}
+
+/* ---------- derived ---------- */
+function where(r){return [r.area,r.city].filter(Boolean).join(" · ")}
+function remState(r){const d=r.reminder&&r.reminder.date;if(!d||r.reminder.done)return null;const t=todayStr();return d<t?"late":d===t?"today":"soon"}
+function needsPark(r){return !!(r.parking&&r.parking.need)}
+function stats(){
+  const rs=R(),t=todayStr();
+  const o={total:rs.length,yes:0,no:0,maybe:0,invited:0,none:0,guests:0,late:0,today:0,soon:0,need:0,arranged:0,paid:0,self:0,parkNeed:0,parkSet:0,perList:{}};
+  for(const r of rs){
+    o[r.rsvp||"none"]=(o[r.rsvp||"none"]||0)+1;
+    if(r.rsvp==="yes")o.guests+=1+(+r.guests||0);
+    const st=remState(r);if(st)o[st]++;
+    const m=r.transport&&r.transport.mode;
+    if(m==="need")o.need++; if(m==="arranged"){o.arranged++; if(r.transport.paid)o.paid++}
+    if(m==="self")o.self++;
+    if(needsPark(r)){o.parkNeed++; if(r.parking.spot)o.parkSet++}
+    const L=o.perList[r.list]||(o.perList[r.list]={n:0,yes:0});L.n++; if(r.rsvp==="yes")L.yes++;
+  }
+  return o;
+}
+
+/* ---------- header / tiles ---------- */
+function renderHeader(){
+  const e=S.event||{};
+  const cd=$("#countdown");
+  if(e.date){const diff=Math.round((new Date(e.date+"T00:00:00")-new Date(todayStr()+"T00:00:00"))/864e5);
+    cd.innerHTML=diff>0?`<b class="tnum">${diff}</b><span>ימים לכנס</span>`:diff===0?`<b>היום</b><span>הכנס</span>`:`<span>הכנס התקיים</span>`;
+  } else cd.innerHTML=`<a href="#event">קבעו תאריך לכנס</a>`;
+  $("#evtInfo").textContent=[e.hebDate||"",e.date?fmtFull(e.date):"",e.time?"בשעה "+e.time:"",[e.venue,e.address].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+}
+function fmtFull(s){try{return new Date(s+"T12:00:00").toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"})}catch(_){return s}}
+
+function renderListbar(){
+  const cnt={};for(const r of S.rows)cnt[r.list]=(cnt[r.list]||0)+1;
+  const keys=Object.keys(S.lists).filter(k=>cnt[k]);
+  $("#listbar").innerHTML=`<span class="lbl">מציג:</span><button class="lchip" data-sel="" aria-pressed="${!S.sel.size}">כל הרשימות <span class="n tnum">${S.rows.length}</span></button>`+
+    keys.map(k=>`<button class="lchip" data-sel="${esc(k)}" aria-pressed="${S.sel.has(k)}"><span class="box" aria-hidden="true">${S.sel.has(k)?"✓":""}</span>${esc(S.lists[k])} <span class="n tnum">${cnt[k]}</span></button>`).join("")+
+    (S.sel.size?`<span class="selnote">· הסיכום והרשימה מציגים רק את מה שבחרת</span>`:"");
+}
+$("#listbar").addEventListener("click",e=>{const b=e.target.closest("[data-sel]");if(!b)return;const k=b.dataset.sel;
+  if(!k)S.sel.clear();else{S.sel.has(k)?S.sel.delete(k):S.sel.add(k);if(S.sel.size===Object.keys(S.lists).filter(x=>S.rows.some(r=>r.list===x)).length)S.sel.clear()}
+  saveSel();S.city="";S.limit=150;render();});
+function renderTiles(){
+  const s=stats(),cap=+(S.event.parkingCap||0);
+  const pct=(a,b)=>b?Math.round(a*100/b):0;
+  const sent=s.total-s.none;
+  const tiles=[
+    {k:"all",cls:"t-acc",lbl:S.sel.size?esc(selName()):"רבנים ברשימה",big:s.total,sub:`<span>${S.sel.size?"מתוך "+S.rows.length+" בסך הכול":Object.keys(s.perList).length+" רשימות"}</span><span>הוזמנו <b class="tnum">${sent}</b></span><span>עם מייל <b class="tnum">${R().filter(r=>/@/.test(r.email||"")).length}</b></span>`,
+     bar:[[pct(sent,s.total),"var(--accent)"]]},
+    {k:"yes",cls:"t-ok",lbl:"אישורי הגעה",big:`${s.yes}<small> / ${sent||0} שהוזמנו</small>`,sub:`<span>צפויים <b class="tnum">${s.guests}</b> משתתפים כולל מלווים</span><span>לא מגיעים <b class="tnum">${s.no}</b></span>`,
+     bar:[[pct(s.yes,sent),"var(--ok)"],[pct(s.maybe+s.invited,sent),"var(--warn)"],[pct(s.no,sent),"var(--bad)"]]},
+    {k:"pending",cls:"t-warn",lbl:"ממתינים לתשובה",big:s.invited+s.maybe,sub:`<span>הוזמנו <b class="tnum">${s.invited}</b></span><span>בבירור <b class="tnum">${s.maybe}</b></span>`},
+    {k:"rem",cls:s.late?"t-warn":"t-acc",lbl:"תזכורות",big:`${s.late+s.today}<small> להיום</small>`,sub:`<span>באיחור <b class="tnum">${s.late}</b></span><span>היום <b class="tnum">${s.today}</b></span><span>בהמשך <b class="tnum">${s.soon}</b></span>`},
+    {k:"cars",cls:s.need?"t-warn":"t-ok",lbl:"ארגון רכב",big:`${s.need}<small> ממתינים להסעה</small>`,sub:`<span>סודרו <b class="tnum">${s.arranged}</b></span><span>שולמו <b class="tnum">${s.paid}</b></span><span>ברכב פרטי <b class="tnum">${s.self}</b></span>`,
+     bar:[[pct(s.arranged,s.arranged+s.need),"var(--ok)"],[pct(s.need,s.arranged+s.need),"var(--warn)"]]},
+    {k:"park",cls:"t-acc",lbl:"חניות",big:`${s.parkSet}<small> / ${s.parkNeed} שובצו</small>`,sub:cap?`<span>קיבולת <b class="tnum">${cap}</b></span><span>פנויות <b class="tnum">${Math.max(cap-s.parkSet,0)}</b></span>`:`<span>הגדירו מספר חניות בפרטי הכנס</span>`,
+     bar:cap?[[pct(s.parkSet,cap),"var(--accent)"]]:null},
+  ];
+  $("#tiles").innerHTML=tiles.map(t=>`<button class="tile ${t.cls}" data-tile="${t.k}"><span class="lbl">${t.lbl}</span><span class="big tnum">${t.big}</span><span class="sub">${t.sub}</span>${t.bar?`<span class="bar">${t.bar.map(([w,c])=>`<span style="width:${w}%;background:${c}"></span>`).join("")}</span>`:""}</button>`).join("");
+}
+$("#tiles").addEventListener("click",e=>{const b=e.target.closest("[data-tile]");if(!b)return;const k=b.dataset.tile;
+  if(k==="rem")return go("reminders"); if(k==="cars")return go("cars"); if(k==="park")return go("parking");
+  S.status=k==="yes"?"yes":k==="pending"?"pending":""; S.q="";S.city="";S.limit=150; go("list",true);});
+
+/* ---------- routing ---------- */
+const VIEWS=["list","reminders","cars","parking","tasks","event"];
+function go(v,force){if(location.hash!=="#"+v)location.hash=v;else if(force)render()}
+window.addEventListener("hashchange",()=>{S.view=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"list";render()});
+S.view=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"list";
+
+/* ---------- list view ---------- */
+function filtered(){
+  const q=S.q.trim().toLowerCase();
+  return S.rows.filter(r=>{
+    if(S.sel.size&&!S.sel.has(r.list))return false;
+    if(S.owner){if(S.owner==="__none"){if(r.owner)return false}else if(r.owner!==S.owner)return false}
+    if(S.city&&r.city!==S.city)return false;
+    if(S.status){if(S.status==="pending"){if(!(r.rsvp==="invited"||r.rsvp==="maybe"))return false}else if((r.rsvp||"none")!==S.status)return false}
+    if(q){const hay=[r.name,r.first,r.last,r.city,r.area,r.phone,r.phone2,r.contact,r.contactPhone,r.notes,r.email,r.owner].join(" ").toLowerCase();if(!q.split(/\s+/).every(w=>hay.includes(w)))return false}
+    return true;
+  });
+}
+function transPill(r){const m=r.transport&&r.transport.mode||"";if(!m)return`<span class="pill nil">—</span>`;
+  const c=m==="need"?"warn":m==="arranged"?"ok":"acc";return`<span class="pill ${c}">${esc(MODE[m])}${m==="arranged"&&r.transport.paid?" · שולם":""}</span>`}
+function parkPill(r){if(!needsPark(r))return`<span class="pill nil">—</span>`;return r.parking.spot?`<span class="pill ok">חניה ${esc(r.parking.spot)}</span>`:`<span class="pill warn">צריך חניה</span>`}
+function remPill(r){const st=remState(r);if(!st)return r.reminder&&r.reminder.done&&r.reminder.date?`<span class="pill">בוצע</span>`:`<span class="pill nil">—</span>`;
+  return`<span class="pill ${st==="late"?"bad":st==="today"?"warn":"acc"}">${st==="late"?"באיחור":st==="today"?"היום":fmtDate(r.reminder.date)}</span>`}
+function rsvpSelect(r){const v=r.rsvp||"none";return`<select class="rsvp s-${v}" data-rsvp="${esc(r.id)}" aria-label="אישור הגעה" ${S.canWrite?"":"disabled"}>${Object.entries(RSVP).map(([k,t])=>`<option value="${k}"${k===v?" selected":""}>${t}</option>`).join("")}</select>`}
+
+function renderList(){
+  const cities=[...new Set(R().map(r=>r.city).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"he"));
+  const rows=filtered(),shown=rows.slice(0,S.limit);
+  const listOpts=Object.entries(S.lists).map(([k,t])=>`<option value="${esc(k)}"${S.list===k?" selected":""}>${esc(t)}</option>`).join("");
+  $("#view").innerHTML=removedBanner()+deletedBanner()+mailPanel(rows)+`
+  <div class="filters">
+    <input type="search" class="inp" id="q" placeholder="חיפוש לפי שם, עיר, טלפון…" value="${esc(S.q)}">
+    ${S.staff.length?`<select class="inp" id="fOwner" aria-label="אחראי"><option value="">כל האחראים</option>${S.staff.map(n=>`<option${S.owner===n?" selected":""}>${esc(n)}</option>`).join("")}<option value="__none"${S.owner==="__none"?" selected":""}>ללא אחראי</option></select>`:""}
+    <select class="inp" id="fCity" aria-label="עיר"><option value="">כל הערים / המועצות</option>${cities.map(c=>`<option${S.city===c?" selected":""}>${esc(c)}</option>`).join("")}</select>
+    <button class="btn" id="addBtn" ${S.canWrite?"":"hidden"}>+ הוספת רב</button>
+    <button class="btn" id="csvBtn">ייצוא לאקסל</button>
+    <button class="btn" id="mailBtn" ${S.canWrite&&S.sync&&S.sync.spreadsheetId?"":"hidden"}>✉ שליחת מייל</button>
+    ${S.canWrite&&S.staff.length?`<select class="inp" id="bulkOwner" aria-label="שיוך לאחראי"><option value="">שיוך המוצגים לאחראי…</option>${S.staff.map(n=>`<option>${esc(n)}</option>`).join("")}<option value="__clear">ביטול שיוך</option></select>`:""}
+  </div>
+  ${S.bulk?`<div class="notice" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${S.bulk.owner==="__clear"?`לבטל את השיוך של ${rows.length} רבנים?`:`לשייך ${rows.length} רבנים ל${esc(S.bulk.owner)}?`}</span><button class="btn small primary" id="bulkGo" ${S.bulk.busy?"disabled":""}>${S.bulk.busy?"משייך…":"כן"}</button><button class="btn small" id="bulkNo">ביטול</button></div>`:""}
+  <div class="filters chiprow" role="group" aria-label="סטטוס">
+    ${[["","הכל"],["none","טרם הוזמנו"],["pending","ממתינים לתשובה"],["yes","אישרו"],["no","לא מגיעים"]].map(([k,t])=>`<button class="fchip" data-st="${k}" aria-pressed="${S.status===k}">${t}</button>`).join("")}
+    <span class="muted tnum" style="margin-inline-start:auto">${rows.length} רבנים</span>
+  </div>
+  <div class="tablebox">${rows.length?`<table>
+    <thead><tr><th>שם הרב</th><th>רשימה</th><th>טלפון</th><th>אישור הגעה</th><th>אחראי</th><th>רכב</th><th>חניה</th><th>תזכורת</th></tr></thead>
+    <tbody>${shown.map(r=>`<tr data-id="${esc(r.id)}">
+      <td><div class="nm">${esc(r.name)}</div><div class="where">${esc(where(r))}</div></td>
+      <td><span class="listtag">${esc(S.lists[r.list]||r.list)}</span></td>
+      <td class="tnum" dir="ltr" style="text-align:right">${esc(r.phone||r.contactPhone||"")}</td>
+      <td>${rsvpSelect(r)}${r.rsvpSource==="email"?` <span class="pill acc">מייל</span>`:r.rsvpSource==="staff"?` <span class="pill acc">צוות</span>`:""}${r.mailReply&&r.mailReply.ans==="unclear"&&!(r.rsvpAt>r.mailReply.at)?` <span class="pill warn" title="${esc(r.mailReply.text||"")}">תשובה לא ברורה</span>`:""}${r.mailLast&&!r.mailReply?` <span class="pill" title="נשלח ${esc(fmtTs(r.mailLast.at))}">${esc(r.mailLast.type)} נשלחה</span>`:""}</td>
+      <td>${r.owner?`<span class="owner">${esc(r.owner)}</span>`:`<span class="muted">—</span>`}</td>
+      <td>${transPill(r)}</td><td>${parkPill(r)}</td><td>${remPill(r)}</td></tr>`).join("")}</tbody></table>
+    ${rows.length>S.limit?`<div class="more"><button class="btn" id="moreBtn">הצג עוד (${rows.length-S.limit})</button></div>`:""}`
+    :`<div class="empty">${S.loaded?(S.rows.length?"לא נמצאו רבנים לפי הסינון הזה.":"הרשימה עדיין ריקה. לחצו \"הוספת רב\" כדי להתחיל."):"טוען את רשימת הרבנים…"}</div>`}
+  </div>`;
+  const q=$("#q");q.addEventListener("input",()=>{S.q=q.value;S.limit=150;const pos=q.selectionStart;renderList();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)});
+  const fo=$("#fOwner");if(fo)fo.onchange=e=>{S.owner=e.target.value;S.limit=150;renderList()};
+  const bo=$("#bulkOwner");if(bo)bo.onchange=e=>{S.bulk=e.target.value?{owner:e.target.value}:null;renderList()};
+  const bn=$("#bulkNo");if(bn)bn.onclick=()=>{S.bulk=null;renderList()};
+  const bg=$("#bulkGo");if(bg)bg.onclick=async()=>{const o=S.bulk.owner==="__clear"?"":S.bulk.owner;S.bulk.busy=true;renderList();
+    for(const r of rows)if((r.owner||"")!==o)await save(r.id,{owner:o},true);toast(o?`${rows.length} רבנים שויכו ל${o}`:"השיוך בוטל");S.bulk=null;renderList();
+    const m=await claude.use("mcp");if(m&&S.sync&&S.sync.spreadsheetId)setTimeout(()=>exportSnapshot(m,S.sync.spreadsheetId),1500)};
+  $("#fCity").onchange=e=>{S.city=e.target.value;S.limit=150;renderList()};
+  $("#addBtn").onclick=addRabbi; $("#csvBtn").onclick=exportCsv;
+  $("#mailBtn").onclick=()=>{S.mail=S.mail?null:{type:"הזמנה"};renderList()};
+  const mp=$("#mailPanel");if(mp){$("#mailType").onchange=e=>{S.mail.type=e.target.value};$("#mailCancel").onclick=()=>{S.mail=null;renderList()};$("#mailGo").onclick=()=>queueMail(rows)}
+  const mb=$("#moreBtn");if(mb)mb.onclick=()=>{S.limit+=300;renderList()};
+}
+$("#view").addEventListener("click",e=>{
+  const st=e.target.closest("[data-st]");if(st){S.status=st.dataset.st;S.limit=150;renderList();return}
+  if(e.target.closest("select,button,input,a"))return;
+  const row=e.target.closest("[data-id]");if(row)openDrawer(row.dataset.id);
+});
+$("#view").addEventListener("change",e=>{const s=e.target.closest("[data-rsvp]");if(!s)return;
+  const v=s.value;save(s.dataset.rsvp,{rsvp:v,rsvpSource:"manual",rsvpAt:Date.now()});s.className="rsvp s-"+v;});
+
+/* ---------- reminders ---------- */
+function cardHtml(r,extra){return`<div class="card" data-id="${esc(r.id)}"><div class="row"><span class="nm">${esc(r.name)}</span>${extra||""}</div><div class="meta">${esc(where(r))}${r.phone?` · <span dir="ltr">${esc(r.phone)}</span>`:""}</div>${r.reminder&&r.reminder.note?`<div class="meta">${esc(r.reminder.note)}</div>`:""}</div>`}
+function renderReminders(){
+  const t=todayStr(),w=r=>r.reminder&&r.reminder.date&&!r.reminder.done;
+  const late=R().filter(r=>w(r)&&r.reminder.date<t).sort((a,b)=>a.reminder.date.localeCompare(b.reminder.date));
+  const today=R().filter(r=>w(r)&&r.reminder.date===t);
+  const soon=R().filter(r=>w(r)&&r.reminder.date>t).sort((a,b)=>a.reminder.date.localeCompare(b.reminder.date));
+  const noAns=R().filter(r=>(r.rsvp==="invited"||r.rsvp==="maybe")&&!w(r));
+  const done=b=>S.canWrite?`<button class="btn small" data-done="${esc(b.id)}">בוצע</button>`:"";
+  $("#view").innerHTML=`
+  <p class="muted">תזכורת נקבעת בכרטיס של כל רב: תאריך ומה צריך לעשות (להתקשר, לשלוח הזמנה שוב, לוודא הסעה).</p>
+  <div class="cols">
+    <div class="col"><h3><span>באיחור</span><span class="pill bad tnum">${late.length}</span></h3>${late.map(r=>cardHtml(r,`<span class="pill bad">${fmtDate(r.reminder.date)}</span>${done(r)}`)).join("")||`<div class="muted">אין תזכורות באיחור</div>`}</div>
+    <div class="col"><h3><span>להיום</span><span class="pill warn tnum">${today.length}</span></h3>${today.map(r=>cardHtml(r,done(r))).join("")||`<div class="muted">אין תזכורות להיום</div>`}</div>
+    <div class="col"><h3><span>בהמשך</span><span class="pill acc tnum">${soon.length}</span></h3>${soon.slice(0,60).map(r=>cardHtml(r,`<span class="pill acc">${fmtDate(r.reminder.date)}</span>`)).join("")||`<div class="muted">אין תזכורות עתידיות</div>`}</div>
+    <div class="col"><h3><span>הוזמנו ולא ענו, בלי תזכורת</span><span class="pill tnum">${noAns.length}</span></h3>
+      ${noAns.length&&S.canWrite?`<button class="btn small" id="remAll" style="margin-bottom:10px">קבע לכולם תזכורת למחר</button>`:""}
+      ${noAns.slice(0,60).map(r=>cardHtml(r,S.canWrite?`<button class="btn small" data-tom="${esc(r.id)}">תזכורת למחר</button>`:"")).join("")||`<div class="muted">כל מי שהוזמן ענה או שיש לו תזכורת</div>`}</div>
+  </div>`;
+  const ra=$("#remAll");if(ra)ra.onclick=async()=>{for(const r of noAns){await save(r.id,{reminder:{date:addDays(1),note:r.reminder&&r.reminder.note||"לברר אישור הגעה",done:false}},true)}toast(`נקבעו ${noAns.length} תזכורות למחר`)};
+}
+$("#view").addEventListener("click",e=>{
+  const d=e.target.closest("[data-done]");if(d){save(d.dataset.done,{reminder:{done:true}});toast("סומן כבוצע");return}
+  const t=e.target.closest("[data-tom]");if(t){const r=S.byId.get(t.dataset.tom);save(t.dataset.tom,{reminder:{date:addDays(1),note:r.reminder&&r.reminder.note||"לברר אישור הגעה",done:false}});toast("נקבעה תזכורת למחר");return}
+  const c=e.target.closest(".card[data-id]");if(c&&!e.target.closest("button"))openDrawer(c.dataset.id);
+},true);
+
+/* ---------- cars ---------- */
+function renderCars(){
+  const need=R().filter(r=>r.transport&&r.transport.mode==="need");
+  const arr=R().filter(r=>r.transport&&r.transport.mode==="arranged");
+  const self=R().filter(r=>r.transport&&r.transport.mode==="self");
+  const yesNoPlan=R().filter(r=>r.rsvp==="yes"&&!(r.transport&&r.transport.mode));
+  const cost=arr.reduce((a,r)=>a+(parseFloat(String(r.transport.cost).replace(/[^\d.]/g,""))||0),0);
+  const paid=arr.filter(r=>r.transport.paid).length;
+  $("#view").innerHTML=`
+  <div class="summary"><span>ממתינים להסעה <b class="tnum">${need.length}</b></span><span>הסעות שסודרו <b class="tnum">${arr.length}</b></span><span>שולמו <b class="tnum">${paid}</b> מתוך ${arr.length}</span><span>עלות כוללת <b class="tnum">${cost.toLocaleString("he-IL")} ₪</b></span><span>מגיעים ברכב פרטי <b class="tnum">${self.length}</b></span></div>
+  <div class="cols">
+    <div class="col"><h3><span>אישרו הגעה – טרם נקבע איך מגיעים</span><span class="pill tnum">${yesNoPlan.length}</span></h3>${yesNoPlan.map(r=>cardHtml(r)).join("")||`<div class="muted">לכל מי שאישר נקבע אופן הגעה</div>`}</div>
+    <div class="col"><h3><span>צריכים הסעה</span><span class="pill warn tnum">${need.length}</span></h3>${need.map(r=>cardHtml(r,r.transport.pickup?`<span class="meta">איסוף: ${esc(r.transport.pickup)}</span>`:"")).join("")||`<div class="muted">אין בקשות פתוחות</div>`}</div>
+    <div class="col"><h3><span>הסעה סודרה</span><span class="pill ok tnum">${arr.length}</span></h3>${arr.map(r=>cardHtml(r,`<span class="pill ${r.transport.paid?"ok":"warn"}">${r.transport.paid?"שולם":"לא שולם"}</span>`).replace('</div></div>',`</div><div class="meta">נהג: ${esc(r.transport.driver||"—")} ${r.transport.driverPhone?`· <span dir="ltr">${esc(r.transport.driverPhone)}</span>`:""}${r.transport.cost?` · ${esc(r.transport.cost)} ₪`:""}</div></div>`)).join("")||`<div class="muted">עדיין לא סודרו הסעות</div>`}</div>
+  </div>`;
+}
+
+/* ---------- parking ---------- */
+function renderParking(){
+  const cap=+(S.event.parkingCap||0);
+  const need=R().filter(needsPark);
+  const set=need.filter(r=>r.parking.spot).sort((a,b)=>String(a.parking.spot).localeCompare(String(b.parking.spot),"he",{numeric:true}));
+  const open=need.filter(r=>!r.parking.spot);
+  const selfNo=R().filter(r=>r.transport&&(r.transport.mode==="self"||r.transport.mode==="arranged")&&!needsPark(r)&&r.rsvp!=="no");
+  const zones=String(S.event.zones||"").split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
+  const byZone={};for(const r of set){const z=r.parking.zone||"ללא אזור";(byZone[z]=byZone[z]||[]).push(r)}
+  $("#view").innerHTML=`
+  <div class="summary"><span>שובצו <b class="tnum">${set.length}</b></span><span>ממתינים לשיבוץ <b class="tnum">${open.length}</b></span>${cap?`<span>קיבולת <b class="tnum">${cap}</b></span><span>פנויות <b class="tnum">${Math.max(cap-set.length,0)}</b></span>`:`<span><a href="#event">הגדירו קיבולת ואזורי חניה</a></span>`}${zones.length?`<span>אזורים: ${zones.map(esc).join(" · ")}</span>`:""}</div>
+  ${cap&&set.length>cap?`<div class="notice">שובצו יותר רכבים ממספר החניות שהוגדר.</div>`:""}
+  <div class="cols">
+    <div class="col"><h3><span>מגיעים ברכב – עדיין לא סומן שצריך חניה</span><span class="pill tnum">${selfNo.length}</span></h3>${selfNo.map(r=>cardHtml(r,S.canWrite?`<button class="btn small" data-pneed="${esc(r.id)}">צריך חניה</button>`:"")).join("")||`<div class="muted">אין</div>`}</div>
+    <div class="col"><h3><span>צריכים חניה – טרם שובצו</span><span class="pill warn tnum">${open.length}</span></h3>${open.map(r=>cardHtml(r,r.parking.plate?`<span class="meta" dir="ltr">${esc(r.parking.plate)}</span>`:"")).join("")||`<div class="muted">כולם שובצו</div>`}</div>
+    <div class="col"><h3><span>שובצו</span><span class="pill ok tnum">${set.length}</span></h3>${Object.entries(byZone).map(([z,rs])=>`<div class="meta" style="margin:6px 0">${esc(z)}</div>`+rs.map(r=>cardHtml(r,`<span class="pill ok">${esc(r.parking.spot)}</span>`)).join("")).join("")||`<div class="muted">עדיין לא שובצו חניות</div>`}</div>
+  </div>`;
+}
+$("#view").addEventListener("click",e=>{const p=e.target.closest("[data-pneed]");if(p){save(p.dataset.pneed,{parking:{need:true}});toast("סומן: צריך חניה")}},true);
+
+/* ---------- staff admin (owner only; writes to the "צוות" tab) ---------- */
+const ST={name:"",phone:"",email:"",busy:false,del:null};
+function staffAdmin(){
+  if(S.staffRows===undefined){S.staffRows=null;loadStaffRows()}
+  const rows=S.staffRows||[];
+  return `<h3 style="font-family:var(--f-display);font-size:22px;margin:26px 0 6px">ניהול צוות <span class="pill acc" style="font-size:12px;vertical-align:middle">מנהל בלבד</span></h3>
+  <div class="setgrid" style="grid-template-columns:1fr">
+    <p class="muted" style="margin:0">אנשי הצוות נכנסים לעמוד הצוות עם מספר הטלפון שלהם ומקבלים קוד בוואטסאפ. הרשימה נשמרת בלשונית "צוות" בקובץ. <b>מנהל</b> – בכניסה לאפליקציה בטלפון נפתח לו מסך הניהול המלא, כמו כאן.</p>
+    ${S.staffErr?`<div class="notice">${esc(S.staffErr)} <button class="btn small" id="stRetry">נסו שוב</button></div>`:""}
+    ${S.staffRows===null&&!S.staffErr?`<div class="muted">טוען את רשימת הצוות…</div>`:`<div class="tablebox"><table style="min-width:560px"><thead><tr><th>שם</th><th>טלפון</th><th>מייל</th><th>מצב</th><th>שליחת מיילים</th><th>מנהל</th><th></th></tr></thead><tbody>
+      ${rows.map(r=>`<tr style="cursor:default"><td class="nm">${esc(r.name)}</td><td dir="ltr" style="text-align:right">${esc(r.phone)}</td><td dir="ltr" style="text-align:right">${esc(r.email)}</td>
+        <td>${r.active?`<span class="pill ok">פעיל</span>`:`<span class="pill">מושבת</span>`}</td>
+        <td><label class="ck" style="font-weight:600"><input type="checkbox" data-stmail="${r.row}" ${r.mail?"checked":""} ${ST.busy?"disabled":""}> ${r.mail?"מורשה":"לא"}</label></td>
+        <td>${r.chief?`<span class="pill acc">מנהל ראשי</span>`:`<label class="ck" style="font-weight:600"><input type="checkbox" data-stadmin="${r.row}" ${r.admin?"checked":""} ${ST.busy||!canSetAdmin()?"disabled":""}> ${r.admin?"מנהל":"לא"}</label>`}</td>
+        <td style="white-space:nowrap">${ST.del===r.row?`<span class="muted">למחוק את ${esc(r.name)}?</span> <button class="btn small danger" data-stdel-yes="${r.row}" ${ST.busy?"disabled":""}>כן</button> <button class="btn small" data-stdel-no>לא</button>`
+          :`<button class="btn small" data-sttog="${r.row}" ${ST.busy?"disabled":""}>${r.active?"השבתה":"הפעלה"}</button> <button class="btn small danger" data-stdel="${r.row}" ${ST.busy?"disabled":""}>מחיקה</button>`}</td></tr>`).join("")||`<tr><td colspan="7" class="muted">עדיין אין אנשי צוות</td></tr>`}
+    </tbody></table></div>`}
+    <div class="setgrid" style="grid-template-columns:1fr 1fr 1fr auto;align-items:end;padding:0;border:0">
+      <label class="f">שם<input class="inp" id="st-name" value="${esc(ST.name)}" placeholder="השם שיופיע כאחראי"></label>
+      <label class="f">טלפון (לקוד בוואטסאפ)<input class="inp" id="st-phone" dir="ltr" value="${esc(ST.phone)}" placeholder="05X-XXXXXXX"></label>
+      <label class="f">מייל (גיבוי, לא חובה)<input class="inp" id="st-email" dir="ltr" value="${esc(ST.email)}"></label>
+      <button class="btn primary" id="st-add" ${ST.busy?"disabled":""}>${ST.busy?"שומר…":"הוספה"}</button>
+    </div>
+  </div>`;
+}
+async function sheetCall(tool,args){const mcp=await claude.use("mcp");if(!mcp)throw{code:"unavailable"};return mcp.callTool("Google Sheets",tool,{spreadsheetId:S.sync.spreadsheetId,...args})}
+async function loadStaffRows(tries,waits){
+  tries=tries||0;waits=waits||0;S.staffErr="";
+  if(!S.sync||!S.sync.spreadsheetId){if(waits<40){setTimeout(()=>loadStaffRows(tries,waits+1),500);return}}
+  try{const res=await sheetCall("get_values",{range:"'צוות'!A1:G100"});let p=res&&res.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){p=null}}if(p&&p.content&&!p.values)p=p.content;
+    const v=(p&&p.values)||[];S.staffRows=v.slice(1).map((r,i)=>({row:i+2,name:String(r[0]||"").trim(),phone:String(r[1]||""),email:String(r[2]||""),active:String(r[3]||"").trim()!=="לא",mail:String(r[5]||"").trim()==="כן",admin:/^(כן|ראשי)$/.test(String(r[6]||"").trim()),chief:String(r[6]||"").trim()==="ראשי"})).filter(x=>x.name);
+  }catch(e){
+    if(tries<3&&!(e&&(e.code==="not_granted"||e.code==="server_not_connected"))){setTimeout(()=>loadStaffRows(tries+1,waits),1500*(tries+1));return}
+    S.staffRows=[];S.staffErr=MCP_ERR[e&&e.code]||"לא ניתן לקרוא את לשונית הצוות בקובץ."}
+  if(S.view==="event")renderEvent();
+}
+async function staffChanged(){await loadStaffRows();try{const mcp=await claude.use("mcp");if(mcp)await syncStaff(mcp,S.sync.spreadsheetId)}catch(_){}}
+async function staffOp(fn){if(ST.busy)return;ST.busy=true;renderEvent();try{await fn();await staffChanged()}catch(e){toast(MCP_ERR[e&&e.code]||"השמירה בקובץ נכשלה. נסו שוב.")}ST.busy=false;ST.del=null;renderEvent()}
+$("#view").addEventListener("input",e=>{if(e.target.id==="st-name")ST.name=e.target.value;if(e.target.id==="st-phone")ST.phone=e.target.value;if(e.target.id==="st-email")ST.email=e.target.value});
+$("#view").addEventListener("click",e=>{
+  if(!S.isOwner)return;
+  if(e.target.closest("#st-add")){const name=ST.name.trim(),phone=ST.phone.trim(),email=ST.email.trim();
+    if(!name||!/\d{9,}/.test(phone.replace(/\D/g,""))){toast("צריך שם ומספר טלפון תקין");return}
+    if((S.staffRows||[]).some(r=>r.name===name)){toast("כבר יש איש צוות בשם הזה");return}
+    staffOp(async()=>{await sheetCall("append_values",{range:"'צוות'!A:D",values:[[name,"'"+phone,email,"כן"]]});ST.name=ST.phone=ST.email="";toast(name+" נוסף לצוות")});return}
+  const t=e.target.closest("[data-sttog]");if(t){const row=+t.dataset.sttog,r=S.staffRows.find(x=>x.row===row);
+    staffOp(async()=>{await sheetCall("update_values",{range:"'צוות'!D"+row,values:[[r.active?"לא":"כן"]]});toast(r.active?r.name+" הושבת – לא יוכל להיכנס":r.name+" הופעל")});return}
+  const m=e.target.closest("[data-stmail]");if(m){const row=+m.dataset.stmail,r=S.staffRows.find(x=>x.row===row);
+    staffOp(async()=>{await sheetCall("update_values",{range:"'צוות'!F"+row,values:[[r.mail?"לא":"כן"]]});toast(r.mail?r.name+" לא יוכל לשלוח מיילים":r.name+" יכול עכשיו לשלוח מיילים")});return}
+  const ad=e.target.closest("[data-stadmin]");if(ad){if(!canSetAdmin())return;const row=+ad.dataset.stadmin,r=S.staffRows.find(x=>x.row===row);
+    staffOp(async()=>{await sheetCall("update_values",{range:"'צוות'!G1",values:[["מנהל (כן/לא)"]]});await sheetCall("update_values",{range:"'צוות'!G"+row,values:[[r.admin?"":"כן"]]});toast(r.admin?r.name+" כבר לא מנהל":r.name+" הוגדר כמנהל – בכניסה לאפליקציה בטלפון ייפתח לו מסך הניהול המלא")});return}
+  const d=e.target.closest("[data-stdel]");if(d){ST.del=+d.dataset.stdel;renderEvent();return}
+  if(e.target.closest("[data-stdel-no]")){ST.del=null;renderEvent();return}
+  const y=e.target.closest("[data-stdel-yes]");if(y){const row=+y.dataset.stdelYes,r=S.staffRows.find(x=>x.row===row);
+    staffOp(async()=>{await sheetCall("update_values",{range:"'צוות'!A"+row+":D"+row,values:[["","","",""]]});await sheetCall("update_values",canSetAdmin()?{range:"'צוות'!F"+row+":G"+row,values:[["",""]]}:{range:"'צוות'!F"+row,values:[[""]]});toast(r.name+" נמחק מהצוות")});return}
+});
+
+/* ---------- staff tasks ---------- */
+const TK={title:"",owner:"",due:""};
+function taskDue(t){if(!t.due||t.done)return"";const d=todayStr();return t.due<d?"late":t.due===d?"today":"soon"}
+function renderTasks(){
+  const dis=S.canWrite?"":"disabled";
+  const open=S.tasks.filter(t=>!t.done).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9"));
+  const done=S.tasks.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  const groups={};for(const t of open){const k=t.owner||"ללא אחראי";(groups[k]=groups[k]||[]).push(t)}
+  const order=[...S.staff.filter(n=>groups[n]),...Object.keys(groups).filter(k=>!S.staff.includes(k))];
+  const card=t=>{const st=taskDue(t);return`<div class="task${t.done?" done":""}"><div class="row"><span class="ttl nm">${esc(t.title)}</span>
+    <span>${t.due?`<span class="pill ${st==="late"?"bad":st==="today"?"warn":"acc"}">${st==="late"?"באיחור · ":st==="today"?"היום · ":""}${fmtDate(t.due)}</span>`:""}
+    ${S.canWrite?(t.done?`<button class="btn small" data-tundo="${esc(t.id)}">החזרה</button>`:`<button class="btn small" data-tdone="${esc(t.id)}">בוצע</button>`)+` <button class="btn small danger" data-tdel="${esc(t.id)}" aria-label="מחיקה">✕</button>`:""}</span></div>
+    ${t.note?`<div class="meta muted">${esc(t.note)}</div>`:""}</div>`};
+  $("#view").innerHTML=`
+  ${S.canWrite?`<div class="setgrid" style="margin-bottom:14px;grid-template-columns:2fr 1fr 1fr auto;align-items:end">
+    <label class="f">משימה חדשה<input class="inp" id="tk-title" value="${esc(TK.title)}" placeholder="למשל: להתקשר לרבני בני ברק שלא ענו"></label>
+    <label class="f">אחראי<select class="inp" id="tk-owner"><option value="">ללא</option>${S.staff.map(n=>`<option${TK.owner===n?" selected":""}>${esc(n)}</option>`).join("")}</select></label>
+    <label class="f">עד תאריך<input type="date" class="inp" id="tk-due" value="${esc(TK.due)}"></label>
+    <button class="btn primary" id="tk-add">הוספה</button>
+  </div>${S.staff.length?"":`<p class="muted">טיפ: הוסיפו את שמות אנשי הצוות בלשונית <a href="#event">פרטי הכנס</a> כדי לחלק משימות ורבנים.</p>`}`:""}
+  <div class="summary"><span>משימות פתוחות <b class="tnum">${open.length}</b></span><span>באיחור <b class="tnum">${open.filter(t=>taskDue(t)==="late").length}</b></span><span>בוצעו <b class="tnum">${done.length}</b></span>
+   ${S.staff.length?`<span>רבנים לפי אחראי: ${S.staff.map(n=>`${esc(n)} <b class="tnum">${S.rows.filter(r=>r.owner===n).length}</b>`).join(" · ")} · ללא <b class="tnum">${S.rows.filter(r=>!r.owner).length}</b></span>`:""}</div>
+  <div class="cols">${order.map(k=>`<div class="col"><h3><span>${esc(k)}</span><span class="pill tnum">${groups[k].length}</span></h3>${groups[k].map(card).join("")}</div>`).join("")||`<div class="col"><div class="muted">אין משימות פתוחות</div></div>`}</div>
+  ${done.length?`<p style="margin-top:14px"><button class="btn small" id="tk-showdone">${S.showDone?"הסתרת":"הצגת"} משימות שבוצעו (${done.length})</button></p>${S.showDone?`<div class="col">${done.slice(0,50).map(card).join("")}</div>`:""}`:""}`;
+  const ti=$("#tk-title");if(ti){ti.oninput=()=>TK.title=ti.value;$("#tk-owner").onchange=e=>TK.owner=e.target.value;$("#tk-due").onchange=e=>TK.due=e.target.value;
+    ti.onkeydown=e=>{if(e.key==="Enter")addTask()};$("#tk-add").onclick=addTask}
+  const sd=$("#tk-showdone");if(sd)sd.onclick=()=>{S.showDone=!S.showDone;renderTasks()};
+}
+async function addTask(){const title=TK.title.trim();if(!title||!db){toast("כתבו את המשימה");return}
+  const id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  try{await db.collection("tasks").doc(id).set({title,owner:TK.owner,due:TK.due,note:"",done:false,createdAt:Date.now(),createdBy:S.uid||""});TK.title="";TK.due="";toast("המשימה נוספה")}catch(err){writeFail(err)}}
+$("#view").addEventListener("click",async e=>{const b=e.target.closest("[data-tdone],[data-tundo],[data-tdel]");if(!b||!db)return;
+  try{if(b.dataset.tdel){await db.collection("tasks").doc(b.dataset.tdel).delete();toast("נמחקה")}
+  else{const id=b.dataset.tdone||b.dataset.tundo;await db.collection("tasks").doc(id).update({done:!!b.dataset.tdone,doneAt:Date.now()})}}catch(err){writeFail(err)}},true);
+
+/* ---------- event settings ---------- */
+function renderEvent(){
+  const e=S.event||{},dis=S.canWrite?"":"disabled";
+  $("#view").innerHTML=`
+  <div class="setgrid">
+    <label class="f">תאריך הכנס<input type="date" class="inp" id="e-date" data-e="date" value="${esc(e.date||"")}" ${dis}></label>
+    <label class="f">תאריך עברי<input class="inp" id="e-heb" data-e="hebDate" value="${esc(e.hebDate||"")}" placeholder="למשל י״ד טבת תשפ״ז" ${dis}></label>
+    <label class="f">שעה<input class="inp" id="e-time" data-e="time" value="${esc(e.time||"")}" placeholder="למשל 17:00" ${dis}></label>
+    <label class="f">מקום<input class="inp" id="e-venue" data-e="venue" value="${esc(e.venue||"")}" placeholder="שם האולם" ${dis}></label>
+    <label class="f">כתובת<input class="inp" id="e-addr" data-e="address" value="${esc(e.address||"")}" ${dis}></label>
+    <label class="f">מספר חניות זמינות<input type="number" min="0" class="inp tnum" id="e-cap" data-e="parkingCap" value="${esc(e.parkingCap||"")}" ${dis}></label>
+    <label class="f">אזורי חניה (מופרדים בפסיק)<input class="inp" id="e-zones" data-e="zones" value="${esc(e.zones||"")}" placeholder="חניון ראשי, חניה שמורה, רחוב" ${dis}></label>
+    <label class="f" style="grid-column:1/-1">הערות כלליות לצוות<textarea class="inp" id="e-notes" data-e="notes" ${dis}>${esc(e.notes||"")}</textarea></label>
+  </div>
+  ${S.sync&&S.sync.spreadsheetId?`<p style="margin-top:14px">קובץ הדרייב המחובר: <a href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(S.sync.spreadsheetId)}/edit" target="_blank" rel="noopener">${esc(S.sync.title||"רשימות מוזמנים")}</a> · לשוניות: ${Object.entries(S.sync.tabs||{}).map(([t,k])=>`${esc(t)} ← ${esc(S.lists[k]||k)}`).join(" · ")}${(S.sync.extra||[]).map(e=>`<br>קובץ נוסף מחובר: <a href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(e.spreadsheetId)}/edit" target="_blank" rel="noopener">${esc(e.title||"קובץ")}</a> · לשוניות: ${Object.entries(e.tabs||{}).map(([t,k])=>`${esc(t)} ← ${esc(S.lists[k]||k)}`).join(" · ")}`).join("")}${S.canWrite?`<br><label class="ck" style="margin-top:8px;display:inline-flex"><input type="checkbox" id="autoDel" ${S.sync.autoDelete?"checked":""}> מחיקת שורה מקובץ הדרייב מוחקת מיד גם מהאפליקציה (בלי אישור)</label>`:""}${S.sync.lastSync?` · <span class="drivestamp">סונכרן לאחרונה ${new Date(S.sync.lastSync).toLocaleString("he-IL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}</span>`:""}</p>`:""}
+  ${S.isOwner?staffAdmin():""}
+  <p class="muted" style="margin-top:14px">רשימות במערכת: ${Object.entries(S.lists).map(([k,t])=>`${esc(t)} (${S.rows.filter(r=>r.list===k).length})`).join(" · ")}</p>
+  ${S.canWrite?`<h3 style="font-family:var(--f-display);font-size:22px;margin:26px 0 6px">ייבוא רשימה מאקסל</h3>
+  <div class="setgrid" style="grid-template-columns:1fr">
+    <p class="muted" style="margin:0">סמנו באקסל את הטבלה <b>כולל שורת הכותרות</b>, העתיקו (Ctrl+C) והדביקו כאן (Ctrl+V). המערכת מזהה לבד עמודות כמו: מועצה דתית, עיר, שם פרטי, שם משפחה, שם, תפקיד, טלפון, טלפון נוסף, מייל, איש קשר, טלפון איש קשר, כתובת, הערות.</p>
+    <label class="f">לאיזו רשימה לייבא<select class="inp" id="impList">${Object.entries(S.lists).map(([k,t])=>`<option value="${esc(k)}"${k===(IMP.list||"mdt")?" selected":""}>${esc(t)}</option>`).join("")}<option value="__new">+ רשימה חדשה…</option></select></label>
+    <label class="f" id="impNewWrap" hidden>שם הרשימה החדשה<input class="inp" id="impNew" placeholder="למשל: ראשי ערים"></label>
+    <label class="f">הדבקה מאקסל<textarea class="inp" id="impText" style="min-height:120px" dir="rtl" placeholder="הדביקו כאן את הטבלה מהאקסל">${esc(IMP.text||"")}</textarea></label>
+    <div id="impPreview"></div>
+  </div>`:""}`;
+  if(S.canWrite)wireImport();
+}
+
+
+function recKey(r){return [String(r.name||"").replace(/^(הרב|ר['׳’]|הרה"ג)\s+/,""),r.city||""].join("|").replace(/[\u0591-\u05C7"״'׳]/g,"").replace(/\s+/g," ").trim()}
+
+/* ---------- system email (85@taharat.org via Apps Script queue) ---------- */
+const MAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const fmtTs=t=>t?new Date(t).toLocaleString("he-IL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+function mailPanel(rows){
+  if(!S.mail)return"";
+  const ok=rows.filter(r=>MAIL_RE.test(String(r.email||"").trim())),no=rows.length-ok.length;
+  return`<div class="setgrid" id="mailPanel" style="grid-template-columns:1fr;margin-bottom:14px;border:2px solid var(--accent)">
+    <b style="font-size:18px">שליחת מייל מכתובת המערכת 85@taharat.org</b>
+    <p class="muted" style="margin:0">הנמענים הם הרבנים שמוצגים עכשיו ברשימה, לפי החיפוש והסינון שבחרתם. כדי לשלוח רק לחלק מהם, סננו קודם, למשל לפי "טרם הוזמנו" או "ממתינים לתשובה".</p>
+    <label class="f">סוג המייל<select class="inp" id="mailType">${["הזמנה","תזכורת"].map(t=>`<option${S.mail.type===t?" selected":""}>${t}</option>`).join("")}</select></label>
+    <div><b class="tnum">${ok.length}</b> נמענים עם מייל${no?` · <span class="muted">${no} בלי כתובת מייל (לא יישלח להם)</span>`:""}</div>
+    <p class="muted" style="margin:0">את נוסח המייל עורכים בלשונית "נוסח מייל" בקובץ בדרייב. המיילים נשלחים תוך כ-5 דקות, ומי שעונה מתעדכן כאן אוטומטית.</p>
+    <div style="display:flex;gap:8px"><button class="btn" id="mailGo" style="background:var(--accent);color:#fff;border-color:var(--accent)" ${ok.length&&!S.mail.busy?"":"disabled"}>${S.mail.busy?"מכניס לתור…":`שליחה ל-${ok.length} נמענים`}</button><button class="btn" id="mailCancel">ביטול</button></div>
+  </div>`;
+}
+async function queueMail(rows){
+  const cfg=S.sync;if(!cfg||!cfg.spreadsheetId||!S.mail||S.mail.busy)return;
+  const type=S.mail.type,ok=rows.filter(r=>MAIL_RE.test(String(r.email||"").trim()));if(!ok.length)return;
+  const mcp=await claude.use("mcp");if(!mcp){toast("שליחה לא זמינה בתצוגה הזו");return}
+  S.mail.busy=true;renderList();
+  try{
+    for(let i=0;i<ok.length;i+=200){
+      await mcp.callTool("Google Sheets","append_values",{spreadsheetId:cfg.spreadsheetId,range:"'תור שליחה'!A:F",
+        values:ok.slice(i,i+200).map(r=>[r.id,r.name||"",String(r.email).trim(),type,"ממתין",""])});
+    }
+    const at=Date.now();
+    for(const r of ok){const patch={mailLast:{type,at}};if(!r.rsvp||r.rsvp==="none")patch.rsvp="invited";await save(r.id,patch,true)}
+    S.mail=null;toast(`${ok.length} מיילים נכנסו לתור. הם יישלחו מ-85@taharat.org תוך כמה דקות`);
+  }catch(e){S.mail.busy=false;toast(MCP_ERR[e&&e.code]||"ההכנסה לתור נכשלה. נסו שוב.")}
+  renderList();
+}
+const ANS_MAP={"מגיע":"yes","לא מגיע":"no","אולי":"maybe","לא ברור":"unclear","הערה":"note"};
+async function importAnswers(mcp,sid,out){
+  let v;try{const res=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:sid,range:"'אישורים'!A:G"});
+    let p=res&&res.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){p=null}}if(p&&p.content&&!p.values)p=p.content;v=p&&p.values}catch(_){return}
+  if(!Array.isArray(v))return;
+  const latest=new Map();
+  for(const row of v.slice(1)){
+    const [ ,id,email,ansHe,src,text,ts]=row.map(x=>x==null?"":String(x));const ans=ANS_MAP[ansHe.trim()],t=+ts;if(!ans||!t)continue;
+    const r=(id&&S.byId.get(id))||(email&&S.rows.find(x=>String(x.email||"").trim().toLowerCase()===email.toLowerCase()));if(!r)continue;
+    const prev=latest.get(r.id);if(!prev||t>prev.t)latest.set(r.id,{r,ans,t,src,text});
+  }
+  for(const {r,ans,t,src,text} of latest.values()){
+    if(r.mailReply&&r.mailReply.at>=t)continue;
+    const patch={mailReply:{ans,at:t,src,text:text.slice(0,300)},updatedAt:Date.now()};
+    if(ans!=="unclear"&&ans!=="note"&&!(r.rsvpAt>t)){patch.rsvp=ans;patch.rsvpSource=/^צוות/.test(src)?"staff":"email";patch.rsvpAt=t}
+    await db.collection("rabbis").doc(r.id).update(patch);out.answers=(out.answers||0)+1;
+  }
+}
+
+/* ---------- staff portal bridge (sheet tabs "צוות" + "שיוך לצוות") ---------- */
+async function syncStaff(mcp,sid){
+  let v;try{const res=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:sid,range:"'צוות'!A2:D100"});
+    let p=res&&res.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){p=null}}if(p&&p.content&&!p.values)p=p.content;v=p&&p.values}catch(_){return}
+  if(!Array.isArray(v))return;
+  const names=[...new Set(v.filter(r=>r&&String(r[0]||"").trim()&&String(r[3]||"").trim()!=="לא").map(r=>String(r[0]).trim()))];
+  if(names.length&&JSON.stringify(names)!==JSON.stringify(S.staff))await db.doc("meta/staff").set({names});
+}
+let lastSnap="";
+function canSetAdmin(){return !window.KENES_PWA||!!window.KENES_CHIEF}
+function cfgSid(){return (S.sync&&S.sync.spreadsheetId)||""}
+async function exportSnapshot(mcp,sid,force){
+  if(window.KENES_PWA)return;
+  const tx=v=>{v=v==null?"":String(v);return /^[0-9+]/.test(v)?"'"+v:v};
+  // עמודה L: כל הרשומה (חוץ ממה שכבר יש בעמודות), כדי שאפליקציית המנהל בטלפון תראה בדיוק מה שיש כאן
+  const ops=r=>{const o={};for(const k in r){if(k==="id"||k==="list"||k==="owner"||k==="name"||k==="city"||k==="area"||k==="phone"||k==="phone2"||k==="contact"||k==="contactPhone")continue;const v=r[k];if(v===""||v==null)continue;o[k]=v}
+    o.updatedAt=r.updatedAt||0;o.listKey=r.list||"";return JSON.stringify(o)};
+  const rows=(S.all||S.rows).map(r=>[r.id,r.name||"",S.lists[r.list]||r.list||"",r.city||"",r.area||"",tx(r.phone),tx(r.phone2),r.contact||"",tx(r.contactPhone),r.owner||"",r.deleted?"נמחק":RSVP[r.rsvp||"none"],ops(r)]);
+  const meta={event:S.event||{},lists:S.lists,tasks:S.tasks||[],sync:{spreadsheetId:cfgSid(),tabs:(S.sync&&S.sync.tabs)||{},autoDelete:!!(S.sync&&S.sync.autoDelete),lastSync:(S.sync&&S.sync.lastSync)||0}};
+  const key=JSON.stringify(rows)+JSON.stringify(meta);if(key===lastSnap&&!force)return;
+  const head=["מזהה","שם","רשימה","עיר / מועצה","שכונה / יישוב","טלפון","טלפון נוסף","איש קשר","טלפון איש קשר","אחראי","סטטוס באפליקציה","נתונים (לא לערוך)"];
+  const N=Math.max(rows.length+1,1000),blank=Array(12).fill("");
+  const values=[head,...rows];while(values.length<N)values.push(blank);
+  try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:sid,range:"'שיוך לצוות'!A1:L"+N,values});
+    meta.ts=+(S.sync&&S.sync.teamTs)||0;
+    await mcp.callTool("Google Sheets","update_values",{spreadsheetId:sid,range:"'שיוך לצוות'!N1",values:[[JSON.stringify(meta)]]});lastSnap=key}catch(_){}
+}
+
+const TEAM_FIELDS=['deleted','rsvp','guests','reminder.date','reminder.note','reminder.done','transport.mode','transport.pickup','transport.driver','transport.driverPhone','transport.cost','transport.paid','parking.need','parking.spot','parking.zone','parking.plate','teamNote'];
+async function importTeamUpdates(mcp,sid,out){
+  let v;try{const res=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:sid,range:"'עדכוני צוות'!A:F"});
+    let p=res&&res.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){p=null}}if(p&&p.content&&!p.values)p=p.content;v=p&&p.values}catch(_){return}
+  if(!Array.isArray(v))return;
+  const last=+(S.sync&&S.sync.teamTs)||0;let max=last;const patches=new Map(),special=[];
+  for(const row of v.slice(1)){
+    const id=String(row[1]||""),path=String(row[2]||""),ts=+row[5]||0;if(!id||ts<=last)continue;
+    if(!/^(\*|[A-Za-z_]\w*(\.[A-Za-z_]\w*)*)$/.test(path))continue;
+    let val;try{val=JSON.parse(row[3])}catch(_){val=row[3]}
+    if(ts>max)max=ts;
+    if(id.startsWith("task:")||id==="meta:event"||path==="*"){special.push({id,path,val,ts,who:String(row[4]||"")});continue}
+    if(!S.byId.get(id))continue;
+    const pt=patches.get(id)||{};const ks=path.split(".");let t=pt;for(let i=0;i<ks.length-1;i++){t[ks[i]]=t[ks[i]]||{};t=t[ks[i]]}t[ks[ks.length-1]]=val;
+    if(path==="rsvp"){pt.rsvpSource="staff";pt.rsvpAt=ts}
+    pt.updatedBy=String(row[4]||"");patches.set(id,pt);
+  }
+  // רשומות שלמות ומשימות / פרטי כנס מאפליקציית המנהל – לפי הסדר
+  for(const x of special){try{
+    if(x.id.startsWith("task:")){const tid=x.id.slice(5),ref=db.collection("tasks").doc(tid);
+      if(x.path==="*"){if(x.val===null)await ref.delete();else await ref.set({...x.val})}
+      else await ref.update(nest(x.path,x.val));}
+    else if(x.id==="meta:event"){const ev={...(S.event||{})};if(x.path==="*")Object.assign(ev,x.val||{});else{const ks=x.path.split(".");let t=ev;for(let i=0;i<ks.length-1;i++){t[ks[i]]={...(t[ks[i]]||{})};t=t[ks[i]]}t[ks[ks.length-1]]=x.val}
+      await db.doc("meta/event").set(ev);S.event=ev;}
+    else if(x.val&&typeof x.val==="object"){const ex=S.byId.get(x.id);const {id:_i,listName:_l,listKey:_k,by:_b,byAt:_a,...rec}=x.val;
+      if(ex)await db.collection("rabbis").doc(x.id).update({...rec,updatedAt:Date.now(),updatedBy:x.who});
+      else{await db.collection("rabbis").doc(x.id).set({...rec,updatedAt:Date.now(),updatedBy:x.who});S.byId.set(x.id,{...rec,id:x.id})}}
+    out.team=(out.team||0)+1}catch(_){}}
+  for(const [id,pt] of patches){pt.updatedAt=Date.now();await db.collection("rabbis").doc(id).update(pt);out.team=(out.team||0)+1}
+  if(max>last)S.sync.teamTs=max;
+}
+
+/* ---------- Drive sync ---------- */
+const CONTACT=["first","last","name","city","area","phone","phone2","email","contact","contactPhone","address","notes"];
+const MCP_ERR={needs_reauth:"החיבור ל-Google Sheets פג. חברו אותו מחדש בהגדרות claude.ai ← Connectors.",server_not_connected:"כדי לסנכרן צריך לחבר את Google Sheets בהגדרות claude.ai ← Connectors.",
+  approval_required:"צריך לאשר לאפליקציה גישה ל-Google Sheets. לחצו שוב על סנכרון ואשרו.",consent_required:"צריך לאשר לאפליקציה גישה ל-Google Sheets. לחצו שוב על סנכרון ואשרו.",not_granted:"הגישה ל-Google Sheets נדחתה. אפשר לאפשר אותה מתפריט ההרשאות של הדף.",
+  blocked_by_policy:"הארגון חוסם גישה ל-Google Sheets מתוך אפליקציות.",selection_required:"יש יותר מחיבור אחד ל-Google Sheets. בחרו אחד בהגדרות claude.ai.",tool_error:"Google Sheets החזיר שגיאה. בדקו שהקובץ קיים ושיש לכם גישה אליו."};
+async function readTab(mcp,sid,tab){
+  const res=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:sid,range:`'${tab.replace(/'/g,"''")}'!A:P`});
+  let p=res&&res.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){p=null}}
+  if(p&&p.content&&!p.values)p=p.content;
+  return (p&&Array.isArray(p.values))?p.values:null;
+}
+const nameKey=s=>String(s||"").trim().replace(/^(הרב|ר['׳’]|הרה"ג|האדמו"ר)\s+/,"").replace(/[\u0591-\u05C7"״'׳\-\s.]/g,"");
+function fuzzyMatch(r,pool){
+  const f=nameKey(r.first),l=nameKey(r.last),full=nameKey(r.name),c=nameKey(r.city);
+  const f1=nameKey(String(r.first||"").trim().split(/\s+/)[0]);
+  let m=[];
+  if(f&&l)m=pool.filter(x=>nameKey(x.first)===f&&nameKey(x.last)===l);
+  if(!m.length&&full)m=pool.filter(x=>nameKey(x.name)===full);
+  if(!m.length&&f&&l)m=pool.filter(x=>nameKey(x.first)===l&&nameKey(x.last)===f);
+  if(!m.length&&f1&&l)m=pool.filter(x=>{const xf=nameKey(x.first);return nameKey(x.last)===l&&xf&&(xf.startsWith(f1)||f.startsWith(xf))});
+  if(!m.length&&f1&&l)m=pool.filter(x=>{const xn=nameKey(x.name);return !x.first&&!x.last&&xn.includes(l)&&xn.includes(f1)});
+  if(m.length>1&&c){const mc=m.filter(x=>{const xc=nameKey(x.city);return xc&&(xc.includes(c)||c.includes(xc))});if(mc.length)m=mc}
+  return m.length===1?m[0]:null;
+}
+function sameName(x,r){const nk=o=>nameKey(o.first||o.last?(o.first||"")+" "+(o.last||""):o.name)||nameKey(o.name),xn=nk(x),rn=nk(r);if(!xn||xn!==rn)return false;
+  const xc=nameKey(x.city),rc=nameKey(r.city);return !xc||!rc||xc.includes(rc)||rc.includes(xc)}
+function lev(a,b){if(a===b)return 0;const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function nearMatch(r,pool){
+  const f=nameKey(r.first),l=nameKey(r.last),c=nameKey(r.city),full=f+l||nameKey(r.name);if(full.length<5)return null;
+  const sameCity=x=>{const xc=nameKey(x.city);return !c||!xc||xc.includes(c)||c.includes(xc)};
+  const m=pool.filter(x=>{if(!sameCity(x))return false;const xf=nameKey(x.first),xl=nameKey(x.last),xfull=xf+xl||nameKey(x.name);
+    if(l&&xl===l&&f&&xf&&(xf.includes(f)||f.includes(xf)))return true;
+    return lev(full,xfull)<=Math.min(2,Math.floor(full.length/5))});
+  return m.length===1?m[0]:null;
+}
+async function syncDrive(manual){
+  if(window.KENES_PWA){if(manual)toast("הסנכרון עם קובץ הדרייב רץ מהאפליקציה במחשב. עדכונים מכאן נשמרים מיד.");return}
+  const cfg=S.sync;if(!cfg||!cfg.spreadsheetId||S.syncing||!db||!S.canWrite)return;
+  const mcp=await claude.use("mcp");if(!mcp){if(manual)toast("סנכרון לא זמין בתצוגה הזו");return}
+  S.syncing=true;renderDriveBtn();
+  const out={added:0,updated:0,removed:0,skipped:0};
+  try{
+    let n=S.all.reduce((m,r)=>Math.max(m,/^r\d{1,5}$/.test(r.id)?+r.id.slice(1):0),0);
+    const claimed=new Set(),okTabs=new Set();
+    const sources=[{sid:cfg.spreadsheetId,tabs:cfg.tabs||{},pre:""},...(cfg.extra||[]).map(e=>({sid:e.spreadsheetId,tabs:e.tabs||{},pre:e.spreadsheetId.slice(0,8)+"|"}))];
+    for(const srcDef of sources)for(const [tabName,list] of Object.entries(srcDef.tabs)){
+      const tab=srcDef.pre+tabName;
+      let rows;
+      try{rows=await readTab(mcp,srcDef.sid,tabName)}catch(e){
+        if(e&&e.retryable){await new Promise(r=>setTimeout(r,800+Math.random()*700));rows=await readTab(mcp,srcDef.sid,tabName)}else throw e}
+      const p=rows?parseRows(rows.length===1?[...rows,[]]:rows):null;
+      const headerOk=!!(rows&&rows.length&&p&&p.map.some(m=>m==="first"||m==="last"||m==="name"));
+      const recs=p?p.recs:[];
+      const seen=new Set(),pending=[];
+      // מועמדים לשורה בלשונית הזו: מה שמקושר ללשונית, וכל מה שנמצא ברשימה שלה (גם מי שהועבר אליה ידנית באפליקציה)
+      const pool=()=>S.all.filter(x=>(x.src===tab||x.list===list)&&!claimed.has(x.id));
+      const apply=async(r,k,ex)=>{
+        if(ex){
+          claimed.add(ex.id);
+          const patch={};for(const f of CONTACT){if(!r[f]||r[f]===ex[f])continue;if(f==="name"&&nameKey(r.name)===nameKey(ex.name))continue;if(f!=="email"&&ex[f]&&String(ex[f]).includes(r[f]))continue;patch[f]=r[f]}
+          if(ex.src!==tab||ex.srcKey!==k){patch.src=tab;patch.srcKey=k}
+          if(ex.removedFromSheet)patch.removedFromSheet=false;
+          if(Object.keys(patch).length){patch.updatedAt=Date.now();await db.collection("rabbis").doc(ex.id).update(patch);if(Object.keys(patch).some(f=>CONTACT.includes(f)))out.updated++}
+        }else{
+          n++;const {dup,...f}=r;claimed.add("r"+String(n).padStart(4,"0"));
+          await db.collection("rabbis").doc("r"+String(n).padStart(4,"0")).set({first:"",last:"",city:"",area:"",phone:"",phone2:"",address:"",contact:"",contactPhone:"",email:"",notes:"",...f,
+            list,order:n,src:tab,srcKey:k,removedFromSheet:false,rsvp:"none",guests:0,reminder:{date:"",note:"",done:false},transport:{mode:"",driver:"",driverPhone:"",pickup:"",cost:"",paid:false},parking:{need:false,spot:"",plate:"",zone:""},updatedAt:Date.now(),updatedBy:S.uid||""});
+          out.added++;
+        }
+      };
+      for(const r of recs){
+        const k=recKey(r);if(seen.has(k))continue;seen.add(k);
+        const ex=S.all.find(x=>x.src===tab&&x.srcKey===k&&!claimed.has(x.id))||S.all.find(x=>(x.src===tab||(x.list===list&&!x.src))&&recKey(x)===k&&!claimed.has(x.id))||fuzzyMatch(r,pool());
+        if(!ex&&S.all.find(x=>x.list!==list&&(recKey(x)===k||sameName(x,r)))){out.skipped++;continue}
+        if(ex)await apply(r,k,ex);else pending.push([r,k]);
+      }
+      for(const [r,k] of pending)await apply(r,k,nearMatch(r,pool()));
+      if(headerOk)okTabs.add(tab);
+    }
+    // מחיקה רק אחרי שכל הלשוניות נבדקו: רב שעבר ללשונית אחרת בקובץ נמצא שם ולא נמחק
+    for(const x of S.all.filter(x=>x.src&&okTabs.has(x.src)&&!claimed.has(x.id)&&(cfg.autoDelete||!x.removedFromSheet))){
+      if(cfg.autoDelete)await db.collection("rabbis").doc(x.id).delete();
+      else await db.collection("rabbis").doc(x.id).update({removedFromSheet:true,updatedAt:Date.now()});
+      out.removed++;
+    }
+    await importAnswers(mcp,cfg.spreadsheetId,out);
+    await importTeamUpdates(mcp,cfg.spreadsheetId,out);
+    await syncStaff(mcp,cfg.spreadsheetId);
+    await exportSnapshot(mcp,cfg.spreadsheetId);
+    await db.doc("meta/sync").set({...cfg,lastSync:Date.now(),lastResult:out});
+    if(manual||out.added||out.updated||out.removed||out.answers||out.team)toast(`סנכרון הושלם: ${out.team?`${out.team} עדכוני צוות · `:""}${out.answers?`${out.answers} תשובות חדשות במייל · `:""}${out.added} נוספו · ${out.updated} עודכנו${out.removed?` · ${out.removed} ${cfg.autoDelete?"נמחקו מהאפליקציה כי נמחקו מהקובץ":"נמחקו מהקובץ"}`:""}${out.skipped?` · ${out.skipped} כבר קיימים ברשימה אחרת`:""}`);
+  }catch(e){
+    const msg=MCP_ERR[e&&e.code]||(e&&e.code==="server_unavailable"?"Google Sheets לא זמין כרגע. נסו שוב בעוד דקה.":"הסנכרון נכשל. נסו שוב.");
+    if(e&&e.code&&MCP_ERR[e.code]===undefined&&!["server_unavailable"].includes(e.code)&&["invalid_argument","quota_exceeded","unavailable"].includes(e.code))writeFail(e);else toast(msg);
+  }finally{S.syncing=false;renderDriveBtn()}
+}
+function renderDriveBtn(){const b=$("#driveBtn");if(!b)return;const on=!!(S.sync&&S.sync.spreadsheetId)&&S.canWrite!==false;b.hidden=!on;
+  b.disabled=S.syncing;b.textContent=S.syncing?"מסנכרן…":"סנכרון מהדרייב";
+  b.title=S.sync&&S.sync.lastSync?"סונכרן לאחרונה "+new Date(S.sync.lastSync).toLocaleString("he-IL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):"עוד לא סונכרן"}
+$("#driveBtn").addEventListener("click",()=>syncDrive(true));
+function deletedBanner(){
+  const del=(S.all||[]).filter(r=>r.deleted);if(!del.length||!S.canWrite)return"";
+  return`<details class="notice" id="delBanner"${S.delOpen?" open":""}><summary style="cursor:pointer">${del.length} רבנים נמחקו מהרשימה – לחצו להצגה והחזרה</summary>
+   <div style="margin-top:8px;display:grid;gap:6px">${del.map(r=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(r.name||"")}</b><span class="muted">${esc(S.lists[r.list]||r.list||"")}${r.city?" · "+esc(r.city):""}${r.updatedBy&&String(r.updatedBy).startsWith("צוות")?" · נמחק ע״י "+esc(r.updatedBy):""}</span><button class="btn small" data-undel="${esc(r.id)}">החזרה לרשימה</button></div>`).join("")}</div></details>`;
+}
+document.addEventListener("toggle",e=>{if(e.target&&e.target.id==="delBanner")S.delOpen=e.target.open},true);
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="stRetry"){S.staffRows=null;S.staffErr="";renderEvent();loadStaffRows()}});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-undel]");if(!b)return;
+  try{await db.collection("rabbis").doc(b.dataset.undel).update({deleted:false,updatedAt:Date.now(),updatedBy:S.uid||""});toast("הוחזר לרשימה")}catch(err){writeFail(err)}});
+function removedBanner(){
+  const rem=S.rows.filter(r=>r.removedFromSheet);if(!rem.length||!S.canWrite)return"";
+  return`<div class="notice" id="remBanner"><div>${rem.length} מוזמנים נמחקו מקובץ הדרייב: ${rem.slice(0,8).map(r=>esc(r.name)).join(", ")}${rem.length>8?"…":""}</div>
+   <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap" id="remActions"><button class="btn small danger" data-rem="ask">למחוק גם מהאפליקציה</button><button class="btn small" data-rem="keep">להשאיר באפליקציה</button></div></div>`;
+}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-rem]");if(!b)return;const rem=S.rows.filter(r=>r.removedFromSheet);
+  if(b.dataset.rem==="ask"){$("#remActions").innerHTML=`<span>יימחקו ${rem.length} רשומות כולל אישור הגעה, רכב וחניה. בטוח?</span><button class="btn small danger" data-rem="yes">כן, למחוק</button><button class="btn small" data-rem="no">ביטול</button>`;return}
+  if(b.dataset.rem==="no"){render();return}
+  try{for(const r of rem){if(b.dataset.rem==="yes")await db.collection("rabbis").doc(r.id).delete();else await db.collection("rabbis").doc(r.id).update({removedFromSheet:false,src:"",srcKey:"",updatedAt:Date.now()})}
+    toast(b.dataset.rem==="yes"?`נמחקו ${rem.length}`:"נשארו באפליקציה ונותקו מהקובץ")}catch(err){writeFail(err)}});
+
+document.addEventListener("change",async e=>{if(e.target.id!=="autoDel"||!db)return;
+  try{await db.doc("meta/sync").set({...S.sync,autoDelete:e.target.checked});toast(e.target.checked?"מחיקה מהקובץ תמחק מיד מהאפליקציה":"מחיקה מהקובץ תדרוש אישור באפליקציה")}catch(err){writeFail(err)}});
+/* ---------- import ---------- */
+const IMP={list:"",text:"",parsed:null};
+const HEAD=[["city",/^(מועצה( דתית)?|שם מועצה|עיר|ישוב|יישוב|מקום)$/],["area",/^(תפקיד|שכונה|שם ישוב|קהילה)$/],["first",/^(שם )?פרטי$/],["last",/^(שם )?משפחה$/],["name",/^(שם|שם מלא|שם הרב|שם ראש המועצה)$/],
+  ["contactPhone",/^טלפון (איש|אשת)? ?קשר$/],["phone2",/^(טלפון נוסף|נייד|טלפון 2)$/],["phone",/^(טלפון|טל['׳]?)$/],["email",/^(מייל|דוא"?ל|אימייל|email|e-mail)$/i],["contact",/^(איש קשר|מזכיר|מזכירות)$/],["address",/^כתובת$/],["notes",/^הערות?$/]];
+function parseImport(text){return parseRows(text.replace(/\r/g,"").split("\n").filter(l=>l.trim()).map(l=>l.split("\t")))}
+function parseRows(rows){
+  rows=rows.filter(r=>r&&r.some(c=>String(c==null?"":c).trim()));if(rows.length<1)return null;
+  const hdr=rows[0].map(String).map(h=>h.trim().replace(/\s+/g," "));const map=hdr.map(h=>{const m=HEAD.find(([,re])=>re.test(h));return m?m[0]:null});
+  const used=new Set();map.forEach((m,i)=>{if(m&&used.has(m))map[i]=null;else if(m)used.add(m)});
+  if(!used.has("city")&&!map[0]&&(used.has("first")||used.has("last")))map[0]="city";
+  const EM=/[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+/;
+  const recs=rows.slice(1).map(c=>{const r={};map.forEach((k,i)=>{const v=c[i]==null?"":String(c[i]).trim();if(k&&v)r[k]=v});
+    if(!r.email||!EM.test(r.email)){for(const cell of c){const m=EM.exec(String(cell==null?"":cell));if(m){r.email=m[0];for(const k of Object.keys(r))if(k!=="email"&&String(r[k]).trim()===m[0])delete r[k];break}}}
+    if(!r.name&&(r.first||r.last))r.name=[r.first,r.last].filter(Boolean).join(" ");return r}).filter(r=>r.name);
+  const key=recKey;
+  const existing=new Set(S.rows.map(key));
+  recs.forEach(r=>r.dup=existing.has(key(r)));
+  return{hdr,map,recs,unknown:hdr.filter((h,i)=>!map[i])};
+}
+function wireImport(){
+  const sel=$("#impList"),nw=$("#impNewWrap"),ta=$("#impText");
+  sel.onchange=()=>{IMP.list=sel.value;nw.hidden=sel.value!=="__new"};nw.hidden=sel.value!=="__new";
+  const upd=()=>{IMP.text=ta.value;IMP.parsed=parseImport(ta.value);showPreview()};
+  ta.addEventListener("input",upd);if(IMP.text)showPreview();
+}
+const FIELD_HE={city:"מועצה / עיר",area:"תפקיד / שכונה",first:"שם פרטי",last:"שם משפחה",name:"שם",phone:"טלפון",phone2:"טלפון נוסף",email:"מייל",contact:"איש קשר",contactPhone:"טלפון איש קשר",address:"כתובת",notes:"הערות"};
+function showPreview(){
+  const p=IMP.parsed,box=$("#impPreview");if(!box)return;
+  if(!p||!p.recs.length){box.innerHTML=IMP.text?`<div class="notice">צריך לפחות שורת כותרות ושורה אחת של נתונים עם שם.</div>`:"";return}
+  const fresh=p.recs.filter(r=>!r.dup),dup=p.recs.length-fresh.length;
+  box.innerHTML=`<div class="summary"><span>זוהו <b class="tnum">${p.recs.length}</b> שורות</span><span>חדשים <b class="tnum">${fresh.length}</b></span>${dup?`<span>כבר קיימים במערכת (ידלגו) <b class="tnum">${dup}</b></span>`:""}</div>
+   <div class="muted" style="margin-bottom:8px">עמודות שזוהו: ${p.hdr.map((h,i)=>p.map[i]?`${esc(h)} ← ${FIELD_HE[p.map[i]]}`:null).filter(Boolean).join(" · ")||"אף עמודה לא זוהתה"}${p.unknown.length?`<br>לא זוהו (לא ייובאו): ${p.unknown.map(esc).join(" · ")}`:""}</div>
+   ${p.recs.length?`<div class="tablebox" style="max-height:260px;overflow:auto;margin-bottom:10px"><table style="min-width:600px"><thead><tr><th>שם</th><th>מועצה / עיר</th><th>טלפון</th><th>מייל</th><th></th></tr></thead><tbody>${p.recs.slice(0,50).map(r=>`<tr style="cursor:default"><td>${esc(r.name)}</td><td>${esc(r.city||"")}</td><td dir="ltr" style="text-align:right">${esc(r.phone||"")}</td><td dir="ltr" style="text-align:right">${esc(r.email||"")}</td><td>${r.dup?`<span class="pill">קיים</span>`:`<span class="pill ok">חדש</span>`}</td></tr>`).join("")}</tbody></table></div>`:""}
+   ${fresh.length?`<button class="btn primary" id="impGo">ייבוא ${fresh.length} רשומות</button>`:""}`;
+  const go=$("#impGo");if(go)go.onclick=runImport;
+}
+async function runImport(){
+  const p=IMP.parsed;if(!p||!db)return;const btn=$("#impGo");btn.disabled=true;
+  let list=$("#impList").value;
+  try{
+    if(list==="__new"){const nm=$("#impNew").value.trim();if(!nm){toast("כתבו שם לרשימה החדשה");btn.disabled=false;return}
+      list="l"+Date.now().toString(36);await db.doc("meta/lists").set({...S.lists,[list]:nm});}
+    let n=S.rows.reduce((m,r)=>Math.max(m,+(String(r.id).replace(/\D/g,""))||0),0);
+    const fresh=p.recs.filter(r=>!r.dup);let done=0;
+    for(const r of fresh){n++;const {dup,...f}=r;
+      await db.collection("rabbis").doc("r"+String(n).padStart(4,"0")).set({first:"",last:"",city:"",area:"",phone:"",phone2:"",address:"",contact:"",contactPhone:"",email:"",notes:"",...f,
+        list,order:n,rsvp:"none",guests:0,reminder:{date:"",note:"",done:false},transport:{mode:"",driver:"",driverPhone:"",pickup:"",cost:"",paid:false},parking:{need:false,spot:"",plate:"",zone:""},updatedAt:Date.now(),updatedBy:S.uid||""});
+      done++;if(done%10===0)btn.textContent=`מייבא… ${done}/${fresh.length}`;}
+    IMP.text="";IMP.parsed=null;toast(`יובאו ${done} רשומות`);S.sel=new Set([list]);saveSel();S.status="";btn.textContent="הושלם";setTimeout(()=>go("list",true),400);
+  }catch(err){writeFail(err);btn.disabled=false}
+}
+$("#view").addEventListener("change",async e=>{if(e.target.id==="e-staff"&&db){const names=[...new Set(e.target.value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean))];
+    try{await db.doc("meta/staff").set({names});toast("רשימת הצוות נשמרה")}catch(err){writeFail(err)}return}
+  const f=e.target.closest("[data-e]");if(!f||!db)return;
+  const v=f.type==="number"?(f.value===""?"":+f.value):f.value;
+  try{await db.doc("meta/event").set({...S.event,[f.dataset.e]:v});toast("נשמר")}catch(err){writeFail(err)}});
+
+/* ---------- drawer ---------- */
+function openDrawer(id){const was=!!S.open;S.open=id;renderDrawer();if(window.KENES_PWA&&!was)try{history.pushState({d:1},"",location.href)}catch(_){}}
+function closeDrawer(){if(window.KENES_PWA&&S.open&&history.state&&history.state.d){history.back();return}S.open=null;$("#drawerHost").innerHTML=""}
+/* בטלפון (אפליקציה עצמאית): כפתור "חזרה" סוגר כרטיס, חוזר ללשונית הקודמת, ובמסך הראשי מבקש לחיצה נוספת ליציאה */
+if(window.KENES_PWA){let armed=false;
+  try{if(!(history.state&&(history.state.root||history.state.d))){history.replaceState({base:1},"",location.href);history.pushState({root:1},"",location.href)}}catch(_){}
+  window.addEventListener("popstate",e=>{
+    if(S.open){S.open=null;$("#drawerHost").innerHTML="";return}
+    if(e.state&&e.state.base){
+      if(location.hash&&location.hash!=="#list"){history.pushState({root:1},"",location.pathname+"#list");S.view="list";render();return}
+      if(armed){history.back();return}
+      armed=true;setTimeout(()=>{armed=false},2500);toast("לחצו שוב 'חזרה' כדי לצאת");try{history.pushState({root:1},"",location.href)}catch(_){}}});
+}
+function inp(r,path,label,opt={}){const v=g(r,path);const id="d-"+path.replace(/\./g,"-");const dis=S.canWrite?"":"disabled";
+  if(opt.area)return`<label class="f"${opt.wide?' style="grid-column:1/-1"':""}>${label}<textarea class="inp" id="${id}" data-f="${path}" ${dis}>${esc(v||"")}</textarea></label>`;
+  return`<label class="f"${opt.wide?' style="grid-column:1/-1"':""}>${label}<input class="inp${opt.num?" tnum":""}" id="${id}" data-f="${path}" type="${opt.type||"text"}" value="${esc(v==null?"":v)}" ${opt.ltr?'dir="ltr"':""} ${opt.ph?`placeholder="${esc(opt.ph)}"`:""} ${dis}></label>`}
+function seg(r,path,map,cls){const v=g(r,path)||"";return`<div class="seg" role="group">${Object.entries(map).map(([k,t])=>`<button type="button" class="${cls?"v-"+(k||"none"):"v-m"}" data-seg="${path}" data-val="${k}" aria-pressed="${v===k}" ${S.canWrite?"":"disabled"}>${t}</button>`).join("")}</div>`}
+function renderDrawer(){
+  const r=S.byId.get(S.open);if(!r){closeDrawer();return}
+  const act=document.activeElement,actId=act&&act.closest&&act.closest(".drawer")?act.id:null,actVal=actId&&"value" in act?act.value:null;let sel=null;try{sel=act.selectionStart}catch(_){}
+  const listOpts=Object.entries(S.lists).map(([k,t])=>`<option value="${esc(k)}"${r.list===k?" selected":""}>${esc(t)}</option>`).join("");
+  const stamp=r.updatedAt?`עודכן ${new Date(r.updatedAt).toLocaleString("he-IL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}`:"";
+  $("#drawerHost").innerHTML=`<div class="scrim" data-close></div>
+  <aside class="drawer" dir="rtl" role="dialog" aria-label="${esc(r.name)}">
+    <div class="dhead"><div><div class="listtag">${esc(S.lists[r.list]||r.list)}</div><h2>${esc(r.name)}</h2><div class="where">${esc(where(r))}</div><div class="stamp" id="stamp">${esc(stamp)}</div></div>
+      <button class="btn small" data-close aria-label="סגירה">סגירה</button></div>
+    <div class="dbody">
+      <fieldset><legend>אישור הגעה</legend>
+        ${seg(r,"rsvp",RSVP,true)}
+        ${r.teamNote?`<div class="notice" style="margin-top:8px;background:var(--accent-soft);color:var(--ink)">הערת צוות: ${esc(r.teamNote)}</div>`:""}
+        ${/^צוות/.test(r.updatedBy||"")?`<div class="muted" style="margin-top:4px">עודכן לאחרונה ע״י ${esc(String(r.updatedBy).replace(/^צוות:\s*/,""))}</div>`:""}
+        ${r.mailLast?`<div class="muted" style="margin-top:6px">✉ ${esc(r.mailLast.type)} נשלחה ${esc(fmtTs(r.mailLast.at))}</div>`:""}
+        ${r.mailReply?`<div class="muted" style="margin-top:4px">${/^צוות/.test(r.mailReply.src||"")?"עדכון מ"+esc(r.mailReply.src):"תשובה "+(r.mailReply.src==="כפתור"?"בכפתור":"במייל")} (${esc(fmtTs(r.mailReply.at))}): <b>${esc({yes:"מגיע",no:"לא מגיע",maybe:"אולי",unclear:"לא ברור",note:"הערה"}[r.mailReply.ans]||"")}</b>${r.mailReply.text?` – ${esc(r.mailReply.text)}`:""}</div>`:""}
+        <div class="grid2" style="margin-top:10px">${inp(r,"guests","מספר מלווים",{type:"number",num:true})}
+        <div class="stamp" style="align-self:end">${r.rsvpAt?`סטטוס עודכן ${new Date(r.rsvpAt).toLocaleDateString("he-IL")}${r.rsvpSource==="email"?" · התקבל במייל":""}`:""}</div></div>
+      </fieldset>
+      <label class="f">רשימה (להעברת הרב לרשימה אחרת)<select class="inp" id="d-list" data-f="list" ${S.canWrite?"":"disabled"}>${listOpts}</select></label>
+      ${S.staff.length||r.owner?`<label class="f">אחראי על הרב הזה<select class="inp" id="d-owner" data-f="owner" ${S.canWrite?"":"disabled"}><option value="">ללא אחראי</option>${[...new Set([...S.staff,r.owner].filter(Boolean))].map(n=>`<option${r.owner===n?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`:""}
+      <fieldset><legend>תזכורת</legend>
+        <div class="grid2">${inp(r,"reminder.date","תאריך",{type:"date"})}
+        <div class="seg" style="align-self:end">${[["מחר",1],["בעוד 3 ימים",3],["בעוד שבוע",7]].map(([t,n])=>`<button type="button" class="v-m" data-remin="${n}" ${S.canWrite?"":"disabled"}>${t}</button>`).join("")}</div>
+        ${inp(r,"reminder.note","מה לעשות",{wide:true,ph:"להתקשר לאיש הקשר, לוודא הגעה…"})}</div>
+        <label class="ck" style="margin-top:8px"><input type="checkbox" id="d-rem-done" data-ck="reminder.done" ${r.reminder&&r.reminder.done?"checked":""} ${S.canWrite?"":"disabled"}> בוצע</label>
+      </fieldset>
+      <fieldset><legend>ארגון רכב</legend>
+        ${seg(r,"transport.mode",MODE,false)}
+        <div class="grid2" style="margin-top:10px">
+          ${inp(r,"transport.pickup","כתובת איסוף")}${inp(r,"transport.driver","נהג / חברת הסעות")}
+          ${inp(r,"transport.driverPhone","טלפון נהג",{ltr:true})}${inp(r,"transport.cost","עלות (₪)",{num:true})}
+        </div>
+        <label class="ck" style="margin-top:8px"><input type="checkbox" id="d-paid" data-ck="transport.paid" ${r.transport&&r.transport.paid?"checked":""} ${S.canWrite?"":"disabled"}> שולם</label>
+      </fieldset>
+      <fieldset><legend>חניה</legend>
+        <label class="ck"><input type="checkbox" id="d-pneed" data-ck="parking.need" ${needsPark(r)?"checked":""} ${S.canWrite?"":"disabled"}> צריך חניה</label>
+        <div class="grid2" style="margin-top:10px">${inp(r,"parking.spot","מספר חניה")}${inp(r,"parking.zone","אזור",{ph:String(S.event.zones||"").split(",")[0]||""})}${inp(r,"parking.plate","מספר רכב",{ltr:true})}</div>
+      </fieldset>
+      <fieldset><legend>פרטי קשר</legend>
+        <div class="grid2">
+          ${inp(r,"first","שם פרטי")}${inp(r,"last","שם משפחה")}
+          ${inp(r,"name","שם לתצוגה",{wide:true})}
+          ${inp(r,"city","עיר / מועצה")}${inp(r,"area","שכונה / יישוב / תפקיד")}
+          ${inp(r,"phone","טלפון",{ltr:true})}${inp(r,"phone2","טלפון נוסף",{ltr:true})}
+          ${inp(r,"contact","איש קשר")}${inp(r,"contactPhone","טלפון איש קשר",{ltr:true})}
+          ${inp(r,"email","מייל",{ltr:true,type:"email"})}${inp(r,"address","כתובת")}
+          ${inp(r,"notes","הערות",{area:true,wide:true})}
+        </div>
+      </fieldset>
+      ${S.canWrite?`<div><button class="btn danger small" id="delBtn">מחיקת הרב מהרשימה</button><span id="delConfirm"></span></div>`:""}
+    </div>
+  </aside>`;
+  if(actId){const n=document.getElementById(actId);if(n){if(actVal!=null&&n.type!=="checkbox")n.value=actVal;n.focus();try{if(sel!=null)n.setSelectionRange(sel,sel)}catch(_){}}}
+  const del=$("#delBtn");if(del)del.onclick=()=>{$("#delConfirm").innerHTML=` <button class="btn small danger" id="delYes">כן, למחוק</button> <button class="btn small" id="delNo">ביטול</button>`;
+    $("#delYes").onclick=async()=>{try{await db.collection("rabbis").doc(r.id).update({deleted:true,deletedAt:Date.now(),updatedAt:Date.now(),updatedBy:S.uid||""});closeDrawer();toast("נמחק מהרשימה (אפשר להחזיר בכפתור \"נמחקו\" למעלה)")}catch(err){writeFail(err)}};$("#delNo").onclick=()=>$("#delConfirm").innerHTML=""};
+}
+function nest(path,val){return path.split(".").reverse().reduce((a,k)=>({[k]:a}),val)}
+$("#drawerHost").addEventListener("click",e=>{
+  if(e.target.closest("[data-close]")){closeDrawer();return}
+  const sg=e.target.closest("[data-seg]");if(sg){const p=sg.dataset.seg,v=sg.dataset.val;const patch=nest(p,v);
+    if(p==="rsvp"){patch.rsvpSource="manual";patch.rsvpAt=Date.now()}
+    if(p==="transport.mode"&&v==="self")patch.parking={need:true};
+    save(S.open,patch);return}
+  const rm=e.target.closest("[data-remin]");if(rm){save(S.open,{reminder:{date:addDays(+rm.dataset.remin),done:false}});return}
+});
+$("#drawerHost").addEventListener("change",e=>{
+  const f=e.target.closest("[data-f]");if(f){let v=f.value;if(f.type==="number")v=v===""?0:+v;const p=nest(f.dataset.f,v);if(f.dataset.f==="reminder.date")p.reminder.done=false;save(S.open,p);return}
+  const c=e.target.closest("[data-ck]");if(c)save(S.open,nest(c.dataset.ck,c.checked));
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.open)closeDrawer()});
+
+/* ---------- writes ---------- */
+function writeFail(err){
+  const c=err&&err.code;
+  if(c==="invalid_argument"&&S.canWrite===null){S.canWrite=false;render()}
+  toast(c==="quota_exceeded"?"המאגר מלא – לא ניתן להוסיף":c==="invalid_argument"?"אין לך הרשאה לעדכן":"השמירה נכשלה, נסו שוב");
+}
+async function save(id,patch,quiet){
+  if(!db){toast("אין חיבור למאגר");return}
+  patch.updatedAt=Date.now(); if(S.uid)patch.updatedBy=S.uid;
+  try{await db.collection("rabbis").doc(id).update(patch)}
+  catch(err){ if(err&&err.code==="unavailable"){await new Promise(r=>setTimeout(r,600+Math.random()*800));try{await db.collection("rabbis").doc(id).update(patch);return}catch(e2){err=e2}} writeFail(err);}
+}
+async function addRabbi(){
+  if(!db)return;
+  const n=(S.all||S.rows).reduce((m,r)=>Math.max(m,/^r\d{1,5}$/.test(r.id)?+r.id.slice(1):0),0)+1;
+  const id=window.KENES_PWA?"r"+(1000000+Math.floor(Math.random()*8999999)):"r"+String(n).padStart(4,"0");
+  const rec={list:[...S.sel][0]||Object.keys(S.lists)[0]||"a",first:"",last:"",name:"רב חדש",city:S.city||"",area:"",phone:"",phone2:"",address:"",contact:"",contactPhone:"",email:"",notes:"",
+    order:n,rsvp:"none",guests:0,reminder:{date:"",note:"",done:false},transport:{mode:"",driver:"",driverPhone:"",pickup:"",cost:"",paid:false},parking:{need:false,spot:"",plate:"",zone:""},updatedAt:Date.now()};
+  try{await db.collection("rabbis").doc(id).set(rec);openDrawer(id);setTimeout(()=>{const f=$("#d-first");if(f)f.focus()},50)}catch(err){writeFail(err)}
+}
+
+/* ---------- export ---------- */
+async function exportCsv(){
+  const rows=filtered();
+  const cols=[["רשימה",r=>S.lists[r.list]||r.list],["שם",r=>r.name],["עיר / מועצה",r=>r.city],["שכונה / יישוב",r=>r.area],["טלפון",r=>r.phone],["טלפון נוסף",r=>r.phone2],["איש קשר",r=>r.contact],["טלפון איש קשר",r=>r.contactPhone],["מייל",r=>r.email],
+    ["אישור הגעה",r=>RSVP[r.rsvp||"none"]],["מלווים",r=>r.guests||0],["אופן הגעה",r=>MODE[r.transport&&r.transport.mode||""]],["נהג",r=>r.transport&&r.transport.driver],["טלפון נהג",r=>r.transport&&r.transport.driverPhone],["כתובת איסוף",r=>r.transport&&r.transport.pickup],["עלות",r=>r.transport&&r.transport.cost],["שולם",r=>r.transport&&r.transport.paid?"כן":""],
+    ["צריך חניה",r=>needsPark(r)?"כן":""],["מספר חניה",r=>r.parking&&r.parking.spot],["אזור חניה",r=>r.parking&&r.parking.zone],["מספר רכב",r=>r.parking&&r.parking.plate],["תזכורת",r=>r.reminder&&r.reminder.date],["מה לעשות",r=>r.reminder&&r.reminder.note],["הערות",r=>r.notes]];
+  const q=v=>{v=v==null?"":String(v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const csv="﻿"+[cols.map(c=>q(c[0])).join(","),...rows.map(r=>cols.map(c=>q(c[1](r))).join(","))].join("\r\n");
+  const dl=await claude.use("downloads");
+  if(!dl){toast("ייצוא לא זמין בתצוגה הזו");return}
+  try{await dl.save({filename:`כנס רבנים 85 – ${todayStr()}.csv`,data:new Blob([csv],{type:"text/csv;charset=utf-8"})});}catch(_){toast("הייצוא בוטל")}
+}
+
+/* ---------- render ---------- */
+function render(){
+  renderHeader();renderTiles();
+  const t=stats();
+  document.querySelectorAll("#tabs a").forEach(a=>{a.setAttribute("aria-current",a.dataset.v===S.view?"page":"false");
+    const extra=a.dataset.v==="tasks"?S.tasks.filter(x=>!x.done&&(taskDue(x)==="late"||taskDue(x)==="today")).length:a.dataset.v==="reminders"?t.late+t.today:a.dataset.v==="cars"?t.need:a.dataset.v==="parking"?t.parkNeed-t.parkSet:0;
+    a.innerHTML=a.textContent.replace(/\d+$/,"").trim()+(extra?`<span class="cnt tnum">${extra}</span>`:"");});
+  renderListbar();
+  ({list:renderList,reminders:renderReminders,cars:renderCars,parking:renderParking,tasks:renderTasks,event:renderEvent})[S.view]();
+  $("#notice").innerHTML=S.canWrite===false?`<div class="notice">יש לך הרשאת צפייה בלבד. כדי לעדכן, בקשו מבעל הכנס גישת עריכה.</div>`:"";
+  renderDriveBtn();
+  if(S.open)renderDrawer();
+}
+function setSync(cls,txt){const s=$("#sync");s.className="sync "+cls;s.lastElementChild.textContent=txt}
+
+let pending=false;function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;
+  const a=document.activeElement;
+  if(a&&a.closest&&a.closest("#view")&&a.matches("input:not([type=search]),textarea")){render.later=true;return} render()})}
+document.addEventListener("focusout",()=>{if(render.later){render.later=false;setTimeout(render,0)}});
+
+render();
+(async()=>{
+  try{ user=await claude.use("user"); if(user){S.uid=await user.id(); const c=await user.can("data.write"); S.canWrite=c===null?null:c; S.isOwner=!!(await user.isOwner());} }catch(_){}
+  db=await claude.use("db");
+  if(!db){setSync("err","אין חיבור למאגר");S.loaded=true;render();return}
+  const timer=setTimeout(()=>setSync("err","לא ניתן להגיע לנתונים כרגע"),10000);
+  db.collection("rabbis").onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(timer);setSync("live","מעודכן בזמן אמת")}
+    S.all=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.order||0)-(b.order||0));S.rows=S.all.filter(r=>!r.deleted);
+    S.byId=new Map(S.all.map(r=>[r.id,r]));S.loaded=true;schedule();
+  },err=>{clearTimeout(timer);setSync("err","החיבור נותק – רעננו את הדף");S.loaded=true;render()});
+  db.collection("tasks").onSnapshot(snap=>{S.tasks=snap.docs.map(d=>({...d.data(),id:d.id}));schedule()},()=>{});
+  db.doc("meta/staff").onSnapshot(d=>{S.staff=d.exists&&Array.isArray(d.data().names)?d.data().names:[];schedule()},()=>{});
+  db.doc("meta/lists").onSnapshot(d=>{if(d.exists){S.lists={...LIST_DEFAULT,...d.data()};schedule()}},()=>{});
+  let autoDone=false;
+  db.doc("meta/sync").onSnapshot(d=>{S.sync=d.exists?d.data():null;renderDriveBtn();if(S.view==="event")schedule();
+    if(!autoDone&&S.sync&&S.sync.spreadsheetId&&S.loaded){autoDone=true;
+      if(!S.sync.lastSync||Date.now()-S.sync.lastSync>5*60e3){
+        Promise.resolve(claude.use("permissions")).then(pm=>pm?pm.state("mcp:Google Sheets"):"unavailable").catch(()=>"unavailable").then(st=>{if(st==="granted")setTimeout(()=>syncDrive(false),1500)});}}},()=>{});
+  setInterval(()=>{if(document.hidden||!S.sync||!S.sync.spreadsheetId||S.syncing)return;
+    Promise.resolve(claude.use("permissions")).then(pm=>pm?pm.state("mcp:Google Sheets"):"unavailable").catch(()=>"unavailable").then(st=>{if(st==="granted")syncDrive(false)})},3*60e3);
+  db.doc("meta/event").onSnapshot(d=>{S.event=d.exists?d.data():{};if(S.view!=="event")schedule();else{renderHeader();renderTiles()}},()=>{});
+})();
+})();
+</script>

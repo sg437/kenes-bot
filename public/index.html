@@ -134,7 +134,7 @@ function expired(){setTok(null);T=null;closeSheet();showLogin("הכניסה פג
 
 /* ---------- נתונים ---------- */
 function load(quiet){if(!quiet)$("#app").innerHTML='<div class="card muted">טוען את הנתונים…</div>';
- api("myData",[T]).then(function(d){if(!d.ok){expired();return}D=d;D.byId={};D.rows.forEach(function(r){D.byId[r.id]=r});render();if(OPEN)renderSheet()})
+ api("myData",[T]).then(function(d){if(!d.ok){expired();return}if(d.admin&&!/staff=1/.test(location.search)){location.replace("admin.html");return}D=d;D.byId={};D.rows.forEach(function(r){D.byId[r.id]=r});render();if(OPEN)renderSheet()})
  .catch(function(){if(!quiet)$("#app").innerHTML='<div class="card">אין חיבור לשרת. <button class="btn small" onclick="load()">ניסיון שוב</button></div>'})}
 function remSt(r){var m=r.reminder||{};if(!m.date||m.done)return"";var t=today();return m.date<t?"late":m.date===t?"today":"soon"}
 function setLocal(r,path,v){var k=path.split("."),o=r;for(var i=0;i<k.length-1;i++){if(!o[k[i]]||typeof o[k[i]]!=="object")o[k[i]]={};o=o[k[i]]}o[k[k.length-1]]=v}
@@ -154,7 +154,7 @@ function listbar(){var cnt={},keys=[];D.rows.forEach(function(r){if(!r.list)retu
  return'<div class="listbar"><button class="lchip'+(SEL.length?"":" on")+'" data-sel="">כל הרשימות <span class="n">'+D.rows.length+'</span></button>'+
  keys.map(function(k){var on=SEL.indexOf(k)>=0;return'<button class="lchip'+(on?" on":"")+'" data-sel="'+esc(k)+'"><span class="box">'+(on?"✓":"")+'</span>'+esc(k)+' <span class="n">'+cnt[k]+'</span></button>'}).join("")+'</div>'}
 function render(){if(!D)return;var s=stats(),mineN=R().filter(function(r){return r.mine}).length;
- var h='<div class="row" style="margin-bottom:10px"><div><b>שלום '+esc(D.name)+'</b></div><div><button class="btn small" id="rf">רענון</button> <button class="btn small" id="out">יציאה</button></div></div>'+listbar()+
+ var h='<div class="row" style="margin-bottom:10px"><div><b>שלום '+esc(D.name)+'</b></div><div><button class="btn small" id="rf">רענון</button> <button class="btn small" id="out">יציאה</button>'+(D.admin?' <a class="btn small" href="admin.html" style="text-decoration:none">מסך ניהול</a>':'')+'</div></div>'+listbar()+
  '<div class="tiles">'+
  '<div class="tile acc" data-go="list"><b>'+s.n+'</b><span>'+(SEL.length?"ברשימות שנבחרו":"רבנים")+'</span></div>'+
  '<div class="tile ok" data-st="yes"><b>'+s.yes+'</b><span>אישרו</span></div>'+
