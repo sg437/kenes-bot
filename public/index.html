@@ -221,6 +221,17 @@ function ownerOf(r){return r.owner!=null?String(r.owner):(r.mine?D.name:"")}
 function ownerOpts(r){var cur=ownerOf(r),seen={},names=[];
  (Array.isArray(D.staff)?D.staff:[]).concat(D.rows.map(function(x){return x.owner}),[D.name,cur]).forEach(function(n){n=String(n||"").trim();if(n&&!seen[n]){seen[n]=1;names.push(n)}});
  return'<option value="">ללא אחראי</option>'+names.map(function(n){return'<option value="'+esc(n)+'"'+(n===cur?" selected":"")+'>'+esc(n)+(n===D.name?" (אני)":"")+'</option>'}).join("")}
+/* רשימות: מפתח ← שם. ברירות המחדל כמו במסך המנהל, ומעליהן מה שהשרת שולח */
+var LIST_DEFAULT={a:"הזמנה דרג א",shk:"רבני שכונות וקהילות",cities:"רבני ערים",nbh:"רבני שכונה",reg:"רבנים אזוריים",ysh:"רבנים ביישובים",mdt:"ראשי מועצות דתיות",rc:"ראשי מועצות",mmk:"מנהלי מחלקת מקוואות",inv:"מוזמנים"};
+function listMap(){var m={},k;for(k in LIST_DEFAULT)m[k]=LIST_DEFAULT[k];if(D.lists&&typeof D.lists==="object")for(k in D.lists)if(D.lists[k])m[k]=D.lists[k];
+ D.rows.forEach(function(x){if(x.listKey&&x.list&&x.list!==x.listKey)m[x.listKey]=x.list});return m}
+function listKeyOf(r,m){if(r.listKey)return r.listKey;if(m[r.list])return r.list;for(var k in m)if(m[k]===r.list)return k;return""}
+function listOpts(r){var m=listMap(),cur=listKeyOf(r,m);
+ return(cur?"":'<option value="" selected>'+esc(r.list||"")+'</option>')+Object.keys(m).map(function(k){return'<option value="'+esc(k)+'"'+(k===cur?" selected":"")+'>'+esc(m[k])+'</option>'}).join("")}
+function moveList(id,key){var r=D.byId[id],m=listMap();if(!r||!key||!m[key])return;var old={list:r.list,listKey:r.listKey,by:r.by};
+ var undo=function(msg){r.list=old.list;r.listKey=old.listKey;r.by=old.by;toast(msg);render();if(OPEN)renderSheet()};
+ r.list=m[old.list]&&old.list!==m[old.list]?key:m[key];if(old.listKey!=null)r.listKey=key;r.by="צוות: "+D.name;render();if(OPEN)renderSheet();
+ api("saveField",[T,id,"list",key]).then(function(x){if(x.expired){expired();return}if(!x.ok)undo(x.msg||"השמירה נכשלה");else toast("הועבר ל"+m[key])}).catch(function(){undo("אין חיבור – לא נשמר")})}
 function renderSheet(){var r=D&&D.byId[OPEN];if(!r){closeSheet();return}document.body.style.overflow="hidden";
  var h='<div class="sheet"><header><div class="hrow"><div><div class="sub">'+esc(r.list||"")+(r.mine?" · באחריותך":"")+'</div><h1>'+esc(r.name)+'</h1><div class="sub">'+esc([r.area,r.city].filter(Boolean).join(" · "))+'</div></div><button class="hbtn" id="close">סגירה</button></div></header><main>'+
  '<div class="card">'+[r.phone?"טלפון: "+tel(r.phone):"",r.phone2?"טלפון נוסף: "+tel(r.phone2):"",r.contact?"איש קשר: "+esc(r.contact)+" "+tel(r.contactPhone):"",r.email?'מייל: <a class="tel" href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a>':"",r.address?"כתובת: "+esc(r.address):"",r.notes?'<span class="muted">'+esc(r.notes)+'</span>':""].filter(Boolean).join("<br>")+
@@ -232,7 +243,8 @@ function renderSheet(){var r=D&&D.byId[OPEN];if(!r){closeSheet();return}document
  '<label class="ck"><input type="checkbox" data-ck="transport.paid"'+(g(r,"transport.paid")?" checked":"")+'> שולם</label></fieldset>'+
  '<fieldset><legend>חניה</legend><label class="ck" style="margin-top:0"><input type="checkbox" data-ck="parking.need"'+(g(r,"parking.need")?" checked":"")+'> צריך חניה</label><div class="grid2">'+inp(r,"parking.spot","מספר חניה")+inp(r,"parking.zone","אזור")+inp(r,"parking.plate","מספר רכב",{ltr:true})+'</div></fieldset>'+
  '<fieldset><legend>הערת צוות</legend><textarea data-p="teamNote" placeholder="למשל: דיברתי עם הבן, לחזור ביום ראשון">'+esc(r.teamNote||"")+'</textarea></fieldset>'+
- '<fieldset><legend>שיוך</legend><label class="f">אחראי על הרב הזה<select data-own>'+ownerOpts(r)+'</select></label></fieldset>'+
+ '<fieldset><legend>שיוך</legend><label class="f">אחראי על הרב הזה<select data-own>'+ownerOpts(r)+'</select></label>'+
+ '<label class="f" style="margin-top:8px">רשימה (להעברת הרב לרשימה אחרת)<select data-lst>'+listOpts(r)+'</select></label></fieldset>'+
  '<fieldset><legend>פרטי קשר</legend><div class="grid2">'+inp(r,"first","שם פרטי")+inp(r,"last","שם משפחה")+'</div>'+
  '<div style="margin-top:8px">'+inp(r,"name","שם לתצוגה")+'</div>'+
  '<div class="grid2">'+inp(r,"city","עיר / מועצה")+inp(r,"area","שכונה / יישוב / תפקיד")+inp(r,"phone","טלפון",{ltr:true,type:"tel"})+inp(r,"phone2","טלפון נוסף",{ltr:true,type:"tel"})+
@@ -254,6 +266,7 @@ function renderSheet(){var r=D&&D.byId[OPEN];if(!r){closeSheet();return}document
   /* בלי לצייר מחדש את הכרטיס – כדי שהמעבר לשדה הבא לא ייקטע */
   save(OPEN,p,v,true)}});
  var ow=$("#sheet [data-own]");if(ow)ow.onchange=function(){var r=D.byId[OPEN];if(r.owner==null)r.owner=ownerOf(r);save(OPEN,"owner",ow.value)};
+ var ls=$("#sheet [data-lst]");if(ls)ls.onchange=function(){moveList(OPEN,ls.value)};
  document.querySelectorAll("#sheet [data-rem]").forEach(function(b){b.onclick=function(){save(OPEN,"reminder.date",today(+b.dataset.rem));if(!g(D.byId[OPEN],"reminder.note"))save(OPEN,"reminder.note","לברר אישור הגעה")}})}
 
 /* ---------- התקנה ---------- */
