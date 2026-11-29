@@ -207,6 +207,8 @@ async function sendCodeTo(phone) {
 /* ---------- שרת HTTP ---------- */
 const app = express();
 app.use(express.json({ limit: '10kb' }));
+// עמוד הצוות כאפליקציה מותקנת (קבצים בתיקייה public)
+app.use(express.static(require('path').join(__dirname, 'public'), { maxAge: '1h' }));
 
 /** בדיקת הסיסמה בכותרת x-api-key (או ?key= בעמוד ה-QR) */
 function secretOk(given) {

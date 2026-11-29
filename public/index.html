@@ -1,0 +1,87 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>כנס הרבנים · צוות</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#4f2a55"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="כנס הרבנים">
+<style>
+:root{--band:#4f2a55;--cream:#fff8ea;--bg:#f3edf1;--surface:#fffdf8;--ink:#2f092c;--muted:#6c5869;--line:#e3d6df;--accent:#5a2d63;--ok:#1f7a4d;--okb:#e1f3ea;--warn:#a86512;--warnb:#fbefdc;--bad:#b0352f;--badb:#f8e3e1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,sans-serif}
+header{background:var(--band);color:var(--cream);padding:16px;border-bottom:4px solid #a58aa0}
+header h1{margin:0;font-size:22px}header .sub{font-size:13px;opacity:.85}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
+input{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+button{font:inherit;font-weight:bold;border-radius:8px;border:1px solid var(--line);background:#fff;padding:9px 14px;cursor:pointer;color:var(--ink)}
+.primary{background:var(--accent);color:#fff;border-color:var(--accent);width:100%;margin-top:10px;padding:12px}
+.muted{color:var(--muted);font-size:14px}.err{color:var(--bad);font-weight:bold;margin-top:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.nm{font-weight:bold;font-size:17px}.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:bold;background:#f2eaef;color:var(--muted)}
+.pill.yes{background:var(--okb);color:var(--ok)}.pill.no{background:var(--badb);color:var(--bad)}.pill.maybe{background:var(--warnb);color:var(--warn)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.acts button.on{outline:2px solid var(--accent)}
+a.tel{color:var(--accent);font-weight:bold;text-decoration:none}
+.stats{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:10px}.stats b{color:var(--ink);font-size:16px}
+</style></head><body>
+<header><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h1>כנס הרבנים · כניסת צוות</h1><div class="sub">אסיפת רבנים מיוחדת · י"ד טבת תשפ"ז</div></div>
+<button id="inst" style="background:transparent;color:var(--cream);border-color:#a58aa0">📲 התקנה כאפליקציה</button></div></header>
+<div id="instBox" class="card" style="display:none;max-width:720px;margin:12px auto 0"></div>
+<main id="app"><div class="card muted">טוען…</div></main>
+<script>
+var KEY='kenes_staff_token',T=null,CONTACT='',DATA=null,Q='',VIEW='',LST='',LIMIT=60;
+var LBL={yes:'מגיע',no:'לא מגיע',maybe:'אולי'},HE2={'מגיע':'yes','לא מגיע':'no','אולי':'maybe'};
+function $(s){return document.querySelector(s)}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function getTok(){try{return localStorage.getItem(KEY)}catch(e){return null}}
+function setTok(t){try{if(t)localStorage.setItem(KEY,t);else localStorage.removeItem(KEY)}catch(e){}}
+var API="https://script.google.com/macros/s/AKfycbyd9H3ULleMSZrm03sbM0g-cuwJPQyYT1HN3XaRz6ez8CN6RmF2H2q0_gfdi3qYiS-z/exec";function run(fn,args,ok){fetch(API,{method:"POST",body:JSON.stringify({fn:fn,args:args})}).then(function(r){return r.json()}).then(ok).catch(function(){alert("אין חיבור לשרת. בדקו את האינטרנט ונסו שוב.");render0()})}
+function render0(){if(DATA)render();else showLogin()}
+function showLogin(msg){DATA=null;$('#app').innerHTML='<div class="card"><h2 style="margin-top:0">כניסה</h2><p class="muted">הקלידו את המייל או מספר הטלפון שלכם, כפי שרשומים אצל מנהל הכנס. יישלח אליכם קוד כניסה.</p>'+
+ '<input id="c" placeholder="מייל או טלפון" value="'+esc(CONTACT)+'"><button class="primary" id="go">שליחת קוד</button><div class="err">'+esc(msg||'')+'</div></div>';
+ $('#go').onclick=function(){CONTACT=$('#c').value.trim();if(!CONTACT)return;this.disabled=true;this.textContent='שולח…';
+  run('requestCode',[CONTACT],function(r){if(!r.ok){showLogin(r.msg);return}showCode(r)})};
+ $('#c').onkeydown=function(e){if(e.key==='Enter')$('#go').click()}}
+function showCode(r,msg){$('#app').innerHTML='<div class="card"><h2 style="margin-top:0">הקלדת קוד</h2><p class="muted">נשלח קוד ב'+esc(r.via)+' אל '+esc(r.to)+'.</p>'+
+ '<input id="k" inputmode="numeric" autocomplete="one-time-code" placeholder="הקוד שקיבלתם" style="font-size:22px;letter-spacing:4px;text-align:center"><button class="primary" id="ok">כניסה</button><div class="err">'+esc(msg||'')+'</div>'+
+ '<p><button id="back">חזרה</button></p></div>';$('#k').focus();
+ $('#back').onclick=function(){showLogin()};$('#k').onkeydown=function(e){if(e.key==='Enter')$('#ok').click()};
+ $('#ok').onclick=function(){var code=$('#k').value;this.disabled=true;run('verifyCode',[CONTACT,code],function(v){if(!v.ok){showCode(r,v.msg);return}T=v.token;setTok(T);load()})}}
+function load(){$('#app').innerHTML='<div class="card muted">טוען את הרשימה שלך…</div>';run('myList',[T],function(d){if(!d.ok){setTok(null);T=null;showLogin('פג תוקף הכניסה. היכנסו שוב.');return}DATA=d;render()})}
+function stOf(x){if(x.last&&HE2[x.last.ans])return HE2[x.last.ans];var m={'אישר הגעה':'yes','לא מגיע':'no','בבירור':'maybe'};return m[x.status]||''}
+function tel(p){return p?'<a class="tel" href="tel:'+esc(String(p).replace(/[^0-9+]/g,''))+'">'+esc(p)+'</a>':''}
+function render(){var ALL=DATA.list,mineN=ALL.filter(function(x){return x.mine}).length,openN=ALL.length-mineN;
+ if(!VIEW)VIEW=mineN?'mine':'open';
+ var L=ALL.filter(function(x){return VIEW==='mine'?x.mine:!x.mine}),q=Q.trim();
+ var lists=[];L.forEach(function(x){if(x.list&&lists.indexOf(x.list)<0)lists.push(x.list)});
+ var rows=L.filter(function(x){return (!LST||x.list===LST)&&(!q||(x.name+' '+x.city+' '+x.area+' '+x.phone).indexOf(q)>=0)});
+ var c={yes:0,no:0,maybe:0,none:0};rows.forEach(function(x){var s=stOf(x);c[s||'none']++});
+ var h='<div class="row" style="margin-bottom:10px"><div><b>שלום '+esc(DATA.name)+'</b></div><button id="out">יציאה</button></div>'+
+ '<div class="acts" style="margin:0 0 10px"><button data-v="mine" class="'+(VIEW==='mine'?'on':'')+'">שלי ('+mineN+')</button><button data-v="open" class="'+(VIEW==='open'?'on':'')+'">לא משויכים – לכל הצוות ('+openN+')</button></div>'+
+ (lists.length>1?'<select id="lst" style="font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;background:#fff"><option value="">כל הרשימות</option>'+lists.map(function(l){return '<option'+(l===LST?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select>':'')+
+ '<div class="stats"><span>מגיעים <b>'+c.yes+'</b></span><span>אולי <b>'+c.maybe+'</b></span><span>לא מגיעים <b>'+c.no+'</b></span><span>ללא תשובה <b>'+c.none+'</b></span></div>'+
+ '<input id="q" placeholder="חיפוש לפי שם, עיר, טלפון" value="'+esc(Q)+'" style="margin-bottom:12px">';
+ if(!L.length)h+='<div class="card muted">'+(VIEW==='mine'?'עדיין לא שויכו אליך רבנים. בינתיים אפשר לעבוד על "לא משויכים".':'אין כרגע רבנים לא משויכים.')+'</div>';
+ rows.slice(0,LIMIT).forEach(function(x){var s=stOf(x);
+  h+='<div class="card" data-id="'+esc(x.id)+'"><div class="row"><span class="nm">'+esc(x.name)+'</span><span class="pill '+s+'">'+(s?LBL[s]:'ללא תשובה')+'</span></div>'+
+  '<div class="muted">'+esc([x.area,x.city].filter(Boolean).join(' · '))+(x.list?' · '+esc(x.list):'')+'</div>'+
+  '<div style="margin-top:6px">'+[tel(x.phone),tel(x.phone2),x.contact?('איש קשר: '+esc(x.contact)+' '+tel(x.contactPhone)):''].filter(Boolean).join(' · ')+'</div>'+
+  (x.last&&x.last.text?'<div class="muted" style="margin-top:6px">הערה אחרונה ('+esc(x.last.src)+'): '+esc(x.last.text)+'</div>':'')+
+  '<div class="acts"><button data-a="yes" class="'+(s==='yes'?'on':'')+'">מגיע</button><button data-a="maybe" class="'+(s==='maybe'?'on':'')+'">אולי</button><button data-a="no" class="'+(s==='no'?'on':'')+'">לא מגיע</button></div>'+
+  '<div style="margin-top:8px;display:flex;gap:6px"><input class="nt" placeholder="הערה (למשל: לא ענה, לחזור מחר)"><button data-a="note">שמירה</button></div></div>'});
+ if(rows.length>LIMIT)h+='<p style="text-align:center"><button id="more">הצגת עוד ('+(rows.length-LIMIT)+')</button></p>';
+ $('#app').innerHTML=h;
+ Array.prototype.forEach.call(document.querySelectorAll('[data-v]'),function(b){b.onclick=function(){VIEW=b.getAttribute('data-v');LST='';LIMIT=60;render()}});
+ var ls=$('#lst');if(ls)ls.onchange=function(){LST=this.value;LIMIT=60;render()};
+ var mo=$('#more');if(mo)mo.onclick=function(){LIMIT+=100;render()};
+ $('#out').onclick=function(){run('logout',[T],function(){});setTok(null);T=null;showLogin()};
+ $('#q').oninput=function(){Q=this.value;var p=this.selectionStart;render();var n=$('#q');n.focus();n.setSelectionRange(p,p)};
+ Array.prototype.forEach.call(document.querySelectorAll('[data-a]'),function(b){b.onclick=function(){
+  var card=b.closest('[data-id]'),id=card.getAttribute('data-id'),a=b.getAttribute('data-a'),note=card.querySelector('.nt').value.trim();
+  if(a==='note'&&!note)return;b.disabled=true;b.textContent='שומר…';
+  run('saveUpdate',[T,id,a,note],function(r){if(r.expired){setTok(null);T=null;showLogin('פג תוקף הכניסה. היכנסו שוב.');return}
+   if(!r.ok){alert(r.msg);render();return}
+   var x=DATA.list.filter(function(y){return y.id===id})[0],prev=stOf(x);
+   x.last={ans:a==='note'?(prev?LBL[prev]:'הערה'):LBL[a],src:'צוות: '+DATA.name,text:note||(x.last&&x.last.text)||'',t:Date.now()};render()})}});
+}
+function showInstall(){var b=$('#instBox');if(b.style.display==='block'){b.style.display='none';return}
+ var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(ua),h;
+ if(ios)h='<b>באייפון (בדפדפן Safari):</b><ol style="margin:8px 0;padding-inline-start:20px"><li>לוחצים על כפתור השיתוף <b>⬆</b> בתחתית המסך.</li><li>גוללים ובוחרים <b>"הוסף למסך הבית"</b>.</li><li>לוחצים <b>"הוסף"</b>.</li></ol><div class="muted">אם העמוד נפתח מתוך וואטסאפ – קודם לוחצים על שלוש הנקודות ובוחרים "פתיחה ב-Safari".</div>';
+ else h='<b>באנדרואיד (בדפדפן Chrome):</b><ol style="margin:8px 0;padding-inline-start:20px"><li>לוחצים על <b>⋮</b> (שלוש הנקודות) למעלה.</li><li>בוחרים <b>"הוספה למסך הבית"</b> או <b>"התקנת אפליקציה"</b>.</li><li>לוחצים <b>"הוספה"</b>.</li></ol><div class="muted">אם העמוד נפתח מתוך וואטסאפ – קודם לוחצים על שלוש הנקודות ובוחרים "פתיחה ב-Chrome". במחשב: בשורת הכתובת לוחצים על סמל ההתקנה, או ⋮ ← "שמירה ושיתוף" ← "יצירת קיצור דרך".</div>';
+ b.innerHTML=h+'<p style="margin:10px 0 0"><button id="instClose">סגירה</button></p>';b.style.display='block';$('#instClose').onclick=function(){b.style.display='none'}}
+var DEFER=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();DEFER=e;});var STANDALONE=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;if(STANDALONE)$('#inst').style.display="none";window.addEventListener("appinstalled",function(){$('#inst').style.display="none";DEFER=null});$('#inst').onclick=function(){if(DEFER){DEFER.prompt();DEFER.userChoice.then(function(){DEFER=null});return}showInstall()};if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){});
+T=getTok();if(T)load();else showLogin();
+</script></body></html>
