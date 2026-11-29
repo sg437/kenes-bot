@@ -137,6 +137,8 @@ legend{font-weight:700;padding:0 6px;color:var(--accent)}
  .tablebox>table>tbody>tr>td{display:block;padding:0!important;border:0!important;max-width:100%}
  .tablebox>table>tbody>tr>td:first-child{flex:1 1 100%}
  .tablebox>table>tbody>tr>td:empty{display:none}
+ .tablebox>table>tbody>tr>td[data-l]{display:flex;align-items:center;gap:6px;background:var(--surface2,#f4eef3);border-radius:10px;padding:4px 10px!important}
+ .tablebox>table>tbody>tr>td[data-l]::before{content:attr(data-l) ":";color:var(--muted);font-size:13px;font-weight:600}
  .tablebox>table>tbody>tr>td:has(>.pill.nil:only-child),.tablebox>table>tbody>tr>td:has(>.muted:only-child){display:none}
 }
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600;min-width:0}
@@ -450,8 +452,8 @@ function staffAdmin(){
     ${S.staffRows===null&&!S.staffErr?`<div class="muted">טוען את רשימת הצוות…</div>`:`<div class="tablebox"><table style="min-width:560px"><thead><tr><th>שם</th><th>טלפון</th><th>מייל</th><th>מצב</th><th>שליחת מיילים</th><th>מנהל</th><th></th></tr></thead><tbody>
       ${rows.map(r=>`<tr style="cursor:default"><td class="nm">${esc(r.name)}</td><td dir="ltr" style="text-align:right">${esc(r.phone)}</td><td dir="ltr" style="text-align:right">${esc(r.email)}</td>
         <td>${r.active?`<span class="pill ok">פעיל</span>`:`<span class="pill">מושבת</span>`}</td>
-        <td><label class="ck" style="font-weight:600"><input type="checkbox" data-stmail="${r.row}" ${r.mail?"checked":""} ${ST.busy?"disabled":""}> ${r.mail?"מורשה":"לא"}</label></td>
-        <td>${r.chief?`<span class="pill acc">מנהל ראשי</span>`:`<label class="ck" style="font-weight:600"><input type="checkbox" data-stadmin="${r.row}" ${r.admin?"checked":""} ${ST.busy||!canSetAdmin()?"disabled":""}> ${r.admin?"מנהל":"לא"}</label>`}</td>
+        <td data-l="שליחת מיילים"><label class="ck" style="font-weight:600"><input type="checkbox" data-stmail="${r.row}" ${r.mail?"checked":""} ${ST.busy?"disabled":""}> ${r.mail?"מורשה":"לא"}</label></td>
+        <td data-l="מנהל">${r.chief?`<span class="pill acc">מנהל ראשי</span>`:`<label class="ck" style="font-weight:600"><input type="checkbox" data-stadmin="${r.row}" ${r.admin?"checked":""} ${ST.busy||!canSetAdmin()?"disabled":""}> ${r.admin?"מנהל":"לא"}</label>`}</td>
         <td style="white-space:nowrap">${ST.del===r.row?`<span class="muted">למחוק את ${esc(r.name)}?</span> <button class="btn small danger" data-stdel-yes="${r.row}" ${ST.busy?"disabled":""}>כן</button> <button class="btn small" data-stdel-no>לא</button>`
           :`<button class="btn small" data-sttog="${r.row}" ${ST.busy?"disabled":""}>${r.active?"השבתה":"הפעלה"}</button> <button class="btn small danger" data-stdel="${r.row}" ${ST.busy?"disabled":""}>מחיקה</button>`}</td></tr>`).join("")||`<tr><td colspan="7" class="muted">עדיין אין אנשי צוות</td></tr>`}
     </tbody></table></div>`}
@@ -629,7 +631,7 @@ async function exportSnapshot(mcp,sid,force){
   const ops=r=>{const o={};for(const k in r){if(k==="id"||k==="list"||k==="owner"||k==="name"||k==="city"||k==="area"||k==="phone"||k==="phone2"||k==="contact"||k==="contactPhone")continue;const v=r[k];if(v===""||v==null)continue;o[k]=v}
     o.updatedAt=r.updatedAt||0;o.listKey=r.list||"";return JSON.stringify(o)};
   const rows=(S.all||S.rows).map(r=>[r.id,r.name||"",S.lists[r.list]||r.list||"",r.city||"",r.area||"",tx(r.phone),tx(r.phone2),r.contact||"",tx(r.contactPhone),r.owner||"",r.deleted?"נמחק":RSVP[r.rsvp||"none"],ops(r)]);
-  const meta={event:S.event||{},lists:S.lists,tasks:S.tasks||[],sync:{spreadsheetId:cfgSid(),tabs:(S.sync&&S.sync.tabs)||{},autoDelete:!!(S.sync&&S.sync.autoDelete),lastSync:(S.sync&&S.sync.lastSync)||0}};
+  const meta={event:S.event||{},lists:S.lists,tasks:S.tasks||[],sync:{spreadsheetId:cfgSid(),title:(S.sync&&S.sync.title)||"",extra:(S.sync&&S.sync.extra)||[],tabs:(S.sync&&S.sync.tabs)||{},autoDelete:!!(S.sync&&S.sync.autoDelete),lastSync:(S.sync&&S.sync.lastSync)||0}};
   const key=JSON.stringify(rows)+JSON.stringify(meta);if(key===lastSnap&&!force)return;
   const head=["מזהה","שם","רשימה","עיר / מועצה","שכונה / יישוב","טלפון","טלפון נוסף","איש קשר","טלפון איש קשר","אחראי","סטטוס באפליקציה","נתונים (לא לערוך)"];
   const N=Math.max(rows.length+1,1000),blank=Array(12).fill("");
