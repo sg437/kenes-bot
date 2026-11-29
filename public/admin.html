@@ -669,8 +669,9 @@ async function importTeamUpdates(mcp,sid,out){
     if(ts>max)max=ts;
     if(id.startsWith("task:")||id==="meta:event"||path==="*"){special.push({id,path,val,ts,who:String(row[4]||"")});continue}
     if(!S.byId.get(id))continue;
-    const pt=patches.get(id)||{};const ks=path.split(".");let t=pt;for(let i=0;i<ks.length-1;i++){t[ks[i]]=t[ks[i]]||{};t=t[ks[i]]}t[ks[ks.length-1]]=val;
+    const pt=patches.get(id)||{};const ks=path.split(".");if(ks[0]==="ed"&&!pt.ed)pt.ed={...(S.byId.get(id).ed||{})};let t=pt;for(let i=0;i<ks.length-1;i++){t[ks[i]]=t[ks[i]]||{};t=t[ks[i]]}t[ks[ks.length-1]]=val;
     if(path==="rsvp"){pt.rsvpSource="staff";pt.rsvpAt=ts}
+    if(CONTACT.includes(path)){pt.ed=pt.ed||{...(S.byId.get(id).ed||{})};pt.ed[path]=ts}
     pt.updatedBy=String(row[4]||"");patches.set(id,pt);
   }
   // רשומות שלמות ומשימות / פרטי כנס מאפליקציית המנהל – לפי הסדר
@@ -747,7 +748,15 @@ async function syncDrive(manual){
       const apply=async(r,k,ex)=>{
         if(ex){
           claimed.add(ex.id);
-          const patch={};for(const f of CONTACT){if(!r[f]||r[f]===ex[f])continue;if(f==="name"&&nameKey(r.name)===nameKey(ex.name))continue;if(f!=="email"&&ex[f]&&String(ex[f]).includes(r[f]))continue;patch[f]=r[f]}
+          // שדה שנערך באפליקציה (ed) גובר על הקובץ, עד שהערך של אותו שדה משתנה בקובץ עצמו (sv = מה שהיה בקובץ בזמן העריכה)
+          const patch={},ed=ex.ed||{},sv=ex.sv||{};let nsv=null,ned=null;
+          for(const f of CONTACT){if(!r[f]||r[f]===ex[f])continue;if(f==="name"&&nameKey(r.name)===nameKey(ex.name))continue;
+            if(ed[f]){const s=sv[f];
+              if(!s||s.e!==ed[f]){(nsv=nsv||{...sv})[f]={v:r[f],e:ed[f]};continue}
+              if(s.v===r[f])continue;
+              (ned=ned||{...ed})[f]=0}
+            if(f!=="email"&&ex[f]&&String(ex[f]).includes(r[f]))continue;patch[f]=r[f]}
+          if(nsv)patch.sv=nsv;if(ned)patch.ed=ned;
           if(ex.src!==tab||ex.srcKey!==k){patch.src=tab;patch.srcKey=k}
           if(ex.removedFromSheet)patch.removedFromSheet=false;
           if(Object.keys(patch).length){patch.updatedAt=Date.now();await db.collection("rabbis").doc(ex.id).update(patch);if(Object.keys(patch).some(f=>CONTACT.includes(f)))out.updated++}
@@ -965,6 +974,7 @@ function writeFail(err){
 async function save(id,patch,quiet){
   if(!db){toast("אין חיבור למאגר");return}
   patch.updatedAt=Date.now(); if(S.uid)patch.updatedBy=S.uid;
+  if(CONTACT.some(f=>f in patch)){const cur=S.byId.get(id);patch.ed={...((cur&&cur.ed)||{})};for(const f of CONTACT)if(f in patch)patch.ed[f]=patch.updatedAt}
   try{await db.collection("rabbis").doc(id).update(patch)}
   catch(err){ if(err&&err.code==="unavailable"){await new Promise(r=>setTimeout(r,600+Math.random()*800));try{await db.collection("rabbis").doc(id).update(patch);return}catch(e2){err=e2}} writeFail(err);}
 }
