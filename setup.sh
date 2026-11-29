@@ -9,8 +9,6 @@ APP_DIR="/opt/kenes-bot"
 ENV_FILE="/opt/kenes-bot.env"
 
 if [ "$(id -u)" -ne 0 ]; then echo "יש להריץ עם sudo"; exit 1; fi
-# ניקוי נעילות דפדפן שנשארו מהפעלה קודמת
-docker rm -f bot >/dev/null 2>&1 || true
 
 echo "== 1/5 זיכרון גיבוי (swap) =="
 if ! swapon --show | grep -q /swapfile; then
@@ -23,9 +21,12 @@ fi
 swapon --show
 
 echo "== 2/5 Docker ו-git =="
-apt-get update -qq
-apt-get install -y -qq git curl ca-certificates >/dev/null
-if ! command -v docker >/dev/null 2>&1; then curl -fsSL https://get.docker.com | sh; fi
+# מתקינים רק מה שחסר (ואם המערכת באמצע עדכון אוטומטי – מחכים שיסתיים)
+apt_wait() { for _ in $(seq 1 60); do fuser /var/lib/dpkg/lock-frontend /var/lib/apt/lists/lock >/dev/null 2>&1 || return 0; echo "ממתין לסיום עדכון מערכת…"; sleep 5; done; }
+if ! command -v git >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1; then
+  apt_wait; apt-get update -qq; apt-get install -y -qq git curl ca-certificates psmisc >/dev/null
+fi
+if ! command -v docker >/dev/null 2>&1; then apt_wait; curl -fsSL https://get.docker.com | sh; fi
 systemctl enable --now docker >/dev/null
 
 echo "== 3/5 הגדרות =="
