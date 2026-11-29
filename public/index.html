@@ -138,7 +138,7 @@ function load(quiet){if(!quiet)$("#app").innerHTML='<div class="card muted">טו
  .catch(function(){if(!quiet)$("#app").innerHTML='<div class="card">אין חיבור לשרת. <button class="btn small" onclick="load()">ניסיון שוב</button></div>'})}
 function remSt(r){var m=r.reminder||{};if(!m.date||m.done)return"";var t=today();return m.date<t?"late":m.date===t?"today":"soon"}
 function setLocal(r,path,v){var k=path.split("."),o=r;for(var i=0;i<k.length-1;i++){if(!o[k[i]]||typeof o[k[i]]!=="object")o[k[i]]={};o=o[k[i]]}o[k[k.length-1]]=v}
-function save(id,path,v){var r=D.byId[id],old=JSON.stringify(g(r,path));setLocal(r,path,v);r.by="צוות: "+D.name;render();if(OPEN)renderSheet();
+function save(id,path,v,keep){var r=D.byId[id],old=JSON.stringify(g(r,path));setLocal(r,path,v);r.by="צוות: "+D.name;render();if(OPEN&&!keep)renderSheet();
  api("saveField",[T,id,path,v]).then(function(x){if(x.expired){expired();return}if(!x.ok){setLocal(r,path,old===undefined?undefined:JSON.parse(old));toast(x.msg||"השמירה נכשלה");render();if(OPEN)renderSheet()}else toast("נשמר")})
  .catch(function(){toast("אין חיבור – לא נשמר");setLocal(r,path,old===undefined?undefined:JSON.parse(old));render();if(OPEN)renderSheet()})}
 
@@ -228,6 +228,11 @@ function renderSheet(){var r=D&&D.byId[OPEN];if(!r){closeSheet();return}document
  '<label class="ck"><input type="checkbox" data-ck="transport.paid"'+(g(r,"transport.paid")?" checked":"")+'> שולם</label></fieldset>'+
  '<fieldset><legend>חניה</legend><label class="ck" style="margin-top:0"><input type="checkbox" data-ck="parking.need"'+(g(r,"parking.need")?" checked":"")+'> צריך חניה</label><div class="grid2">'+inp(r,"parking.spot","מספר חניה")+inp(r,"parking.zone","אזור")+inp(r,"parking.plate","מספר רכב",{ltr:true})+'</div></fieldset>'+
  '<fieldset><legend>הערת צוות</legend><textarea data-p="teamNote" placeholder="למשל: דיברתי עם הבן, לחזור ביום ראשון">'+esc(r.teamNote||"")+'</textarea></fieldset>'+
+ '<fieldset><legend>פרטי קשר</legend><div class="grid2">'+inp(r,"first","שם פרטי")+inp(r,"last","שם משפחה")+'</div>'+
+ '<div style="margin-top:8px">'+inp(r,"name","שם לתצוגה")+'</div>'+
+ '<div class="grid2">'+inp(r,"city","עיר / מועצה")+inp(r,"area","שכונה / יישוב / תפקיד")+inp(r,"phone","טלפון",{ltr:true,type:"tel"})+inp(r,"phone2","טלפון נוסף",{ltr:true,type:"tel"})+
+ inp(r,"contact","איש קשר")+inp(r,"contactPhone","טלפון איש קשר",{ltr:true,type:"tel"})+inp(r,"email","מייל",{ltr:true,type:"email"})+inp(r,"address","כתובת")+'</div>'+
+ '<label class="f" style="margin-top:8px">הערות<textarea data-p="notes">'+esc(r.notes||"")+'</textarea></label></fieldset>'+
  '<div class="delzone" id="delZone"><button class="btn small danger" id="delBtn">מחיקת הרב מהרשימה</button></div>'+
  '</main></div>';
  var y=$("#sheet .sheet")?$("#sheet .sheet").scrollTop:0;$("#sheet").innerHTML=h;$("#sheet .sheet").scrollTop=y;
@@ -239,7 +244,10 @@ function renderSheet(){var r=D&&D.byId[OPEN];if(!r){closeSheet();return}document
    D.rows=D.rows.filter(function(y){return y.id!==id});delete D.byId[id];back();render();toast(r.name+" נמחק מהרשימה")}).catch(function(){toast("אין חיבור – לא נמחק");renderSheet()})}};
  document.querySelectorAll("#sheet [data-seg]").forEach(function(b){b.onclick=function(){save(OPEN,b.dataset.seg,b.dataset.v)}});
  document.querySelectorAll("#sheet [data-ck]").forEach(function(c){c.onchange=function(){save(OPEN,c.dataset.ck,c.checked)}});
- document.querySelectorAll("#sheet [data-p]").forEach(function(i){i.onchange=function(){var v=i.type==="number"?(+i.value||0):i.value;save(OPEN,i.dataset.p,v)}});
+ document.querySelectorAll("#sheet [data-p]").forEach(function(i){i.onchange=function(){var p=i.dataset.p,v=i.type==="number"?(+i.value||0):i.value;
+  if(p==="name"&&!String(v).trim()){toast("אי אפשר להשאיר את השם ריק");i.value=D.byId[OPEN].name||"";return}
+  /* בלי לצייר מחדש את הכרטיס – כדי שהמעבר לשדה הבא לא ייקטע */
+  save(OPEN,p,v,true)}});
  document.querySelectorAll("#sheet [data-rem]").forEach(function(b){b.onclick=function(){save(OPEN,"reminder.date",today(+b.dataset.rem));if(!g(D.byId[OPEN],"reminder.note"))save(OPEN,"reminder.note","לברר אישור הגעה")}})}
 
 /* ---------- התקנה ---------- */
