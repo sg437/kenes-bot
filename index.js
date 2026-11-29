@@ -112,7 +112,7 @@ async function startWhatsApp() {
       headless: true,
       executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
       // דגלים שחוסכים זיכרון ומתאימים לשרת
-      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-zygote', '--disable-extensions'],
+      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-zygote', '--single-process', '--disable-extensions', '--disable-site-isolation-trials', '--renderer-process-limit=1', '--disable-features=site-per-process,Translate,BackForwardCache,MediaRouter,OptimizationHints', '--js-flags=--max-old-space-size=256', '--disk-cache-size=1', '--media-cache-size=1', '--no-first-run', '--mute-audio'],
     },
   });
 
