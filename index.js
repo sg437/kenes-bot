@@ -222,7 +222,7 @@ app.listen(PORT, () => console.log(`השרת פועל על פורט ${PORT}`));
 async function startWithRetry() {
   try { await startWhatsApp(); }
   catch (e) {
-    console.error('הפעלת וואטסאפ נכשלה, מפעיל מחדש בעוד 20 שניות:', e.message);
+    console.error('הפעלת וואטסאפ נכשלה, מפעיל מחדש בעוד 20 שניות:', (e && e.message) || e);
     try { await client?.destroy(); } catch (_) {}
     setTimeout(() => process.exit(1), 20000);
   }

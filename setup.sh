@@ -9,6 +9,8 @@ APP_DIR="/opt/kenes-bot"
 ENV_FILE="/opt/kenes-bot.env"
 
 if [ "$(id -u)" -ne 0 ]; then echo "יש להריץ עם sudo"; exit 1; fi
+# ניקוי נעילות דפדפן שנשארו מהפעלה קודמת
+docker rm -f bot >/dev/null 2>&1 || true
 
 echo "== 1/5 זיכרון גיבוי (swap) =="
 if ! swapon --show | grep -q /swapfile; then
@@ -44,7 +46,7 @@ docker build -q -t kenes-bot "$APP_DIR" >/dev/null
 docker network inspect kenes >/dev/null 2>&1 || docker network create kenes >/dev/null
 docker rm -f bot >/dev/null 2>&1 || true
 docker run -d --name bot --restart unless-stopped --network kenes --env-file "$ENV_FILE" \
-  --memory 900m --memory-swap 2500m kenes-bot >/dev/null
+  kenes-bot >/dev/null
 
 echo "== 5/5 כתובת מאובטחת (https) =="
 IP=$(curl -fsS -H 'Metadata-Flavor: Google' \
