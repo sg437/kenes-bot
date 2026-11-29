@@ -155,15 +155,34 @@ async function startWhatsApp() {
     setTimeout(() => process.exit(1), 2000);
   });
 
+  /** מספר הטלפון של השולח. וואטסאפ מזהה היום חלק מהשולחים במזהה פנימי (lid) ולא במספר – ממירים. */
+  async function senderPhone(msg) {
+    const cands = [];
+    try {
+      const c = await msg.getContact();
+      if (c && c.number) cands.push(c.number);
+      if (c && c.id && c.id.server === 'c.us') cands.push(c.id.user);
+    } catch (_) {}
+    if (msg.from.endsWith('@c.us')) cands.push(msg.from.split('@')[0]);
+    if (msg.from.endsWith('@lid')) {
+      try {
+        const r = await client.getContactLidAndPhone([msg.from]);
+        const pn = r && r[0] && r[0].pn;
+        if (pn) cands.push(String(pn).split('@')[0]);
+      } catch (e) { console.error('המרת lid נכשלה:', e.message); }
+    }
+    for (const x of cands) { const p = normalizePhone(x); if (ALLOWED.has(p)) return p; }
+    return null;
+  }
+
   // הודעה נכנסת: עונים רק למספרים מהרשימה, ורק על הפקודה "קוד" / ‎!code
   client.on('message', async (msg) => {
     try {
       if (msg.fromMe || msg.isStatus || msg.from.endsWith('@g.us')) return; // לא מקבוצות ולא מסטטוסים
-      const contact = await msg.getContact();
-      const phone = normalizePhone(contact.number || msg.from.split('@')[0]);
-      if (!ALLOWED.has(phone)) return; // מספר לא מאושר – מתעלמים בשקט
       const text = String(msg.body || '').trim().toLowerCase();
       if (!['!code', 'קוד', 'code'].includes(text)) return;
+      const phone = await senderPhone(msg);
+      if (!phone) { console.log('בקשת קוד ממספר לא מאושר – התעלמות'); return; }
       const code = issueCode(phone);
       if (!code) { await msg.reply('כבר נשלח קוד לפני פחות מדקה. נסו שוב בעוד רגע.'); return; }
       await msg.reply(codeMessage(code));
