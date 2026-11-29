@@ -1,5 +1,5 @@
 // מטמון בסיסי לעמוד ולאייקונים, כדי שהאפליקציה תיפתח מהר. הנתונים עצמם תמיד מהשרת.
-const CACHE = 'kenes-v4';
+const CACHE = 'kenes-v5';
 const SHELL = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo-85.svg', 'logo-org.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
