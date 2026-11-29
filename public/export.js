@@ -73,7 +73,7 @@
 
   /* ---------- xlsx ---------- */
   function xml(v) {
-    return str(v).replace(/[^\u0009\u000a\u000d -퟿-�]/g, function (c) {
+    return str(v).replace(/[^\u0009\u000a\u000d -\ud7ff\ue000-\ufffd]/g, function (c) {
       /* תווים שאסורים ב-XML נמחקים; זוגות (אימוג'י) נשארים */
       return /[\ud800-\udfff]/.test(c) ? c : "";
     }).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -144,7 +144,7 @@
   }
   /* מקבל טקסט בסדר ההקלדה ומחזיר אותו בסדר התצוגה (משמאל לימין), לציור ב-PDF */
   function visual(text) {
-    var ch = Array.from(str(text).replace(/[‎‏‪-‮⁦-⁩]/g, "")), n = ch.length, t = ch.map(bidiType), i, j;
+    var ch = Array.from(str(text).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")), n = ch.length, t = ch.map(bidiType), i, j;
     for (i = 1; i < n - 1; i++) if ((t[i] === "ES" || t[i] === "CS") && t[i - 1] === "EN" && t[i + 1] === "EN") t[i] = "EN";
     for (i = 1; i < n; i++) if (t[i] === "ET" && t[i - 1] === "EN") t[i] = "EN";
     for (i = n - 2; i >= 0; i--) if (t[i] === "ET" && t[i + 1] === "EN") t[i] = "EN";
