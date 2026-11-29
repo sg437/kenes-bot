@@ -234,9 +234,10 @@ app.get('/qr', async (req, res) => {
 });
 
 // עמוד הכניסה מבקש לשלוח קוד למספר
+// (הבקשות מוגנות בסיסמה; את רשימת אנשי הצוות בודק עמוד הכניסה מול לשונית "צוות" בקובץ)
 app.post('/api/send-code', requireSecret, async (req, res) => {
   const phone = normalizePhone(req.body?.phone);
-  if (!ALLOWED.has(phone)) return res.status(403).json({ ok: false, reason: 'not_allowed' });
+  if (phone.length < 11) return res.status(400).json({ ok: false, reason: 'bad_phone' });
   if (!ready) return res.status(503).json({ ok: false, reason: 'whatsapp_not_ready' });
   try { const r = await sendCodeTo(phone); res.status(r.ok ? 200 : 429).json(r); }
   catch (e) { console.error('שגיאה בשליחה:', e.message); res.status(500).json({ ok: false, reason: 'send_failed' }); }
@@ -245,7 +246,6 @@ app.post('/api/send-code', requireSecret, async (req, res) => {
 // עמוד הכניסה בודק את הקוד שהמשתמש הקליד
 app.post('/api/verify', requireSecret, (req, res) => {
   const phone = normalizePhone(req.body?.phone);
-  if (!ALLOWED.has(phone)) return res.status(403).json({ ok: false, reason: 'not_allowed' });
   const r = checkCode(phone, req.body?.code);
   res.status(r.ok ? 200 : 400).json(r);
 });
