@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>כנס הרבנים · צוות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Assistant:wght@400;600;700&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#4f2a55">
 <link rel="icon" href="icon-192.png">
@@ -15,11 +17,26 @@
 :root{--band:#4f2a55;--cream:#fff8ea;--bg:#f3edf1;--surface:#fffdf8;--surface2:#f2eaef;--ink:#2f092c;--muted:#6c5869;--line:#e3d6df;--accent:#5a2d63;--accent-soft:#f0e4ef;
   --ok:#1f7a4d;--okb:#e1f3ea;--warn:#a86512;--warnb:#fbefdc;--bad:#b0352f;--badb:#f8e3e1}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,"Segoe UI",sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Assistant","Segoe UI",Arial,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
-header{background:var(--band);color:var(--cream);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;border-bottom:4px solid #a58aa0;position:sticky;top:0;z-index:5}
+header{background:var(--band);color:var(--cream);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;border-bottom:4px solid #a58aa0}
+.sheet header{position:sticky;top:0;z-index:5}
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;max-width:900px;margin:0 auto}
 header h1{margin:0;font-size:20px}header .sub{font-size:12px;opacity:.85}
+header.band{padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:16px}
+header.band .hrow{gap:12px 24px;max-width:1100px}
+.logos{display:flex;align-items:center;gap:14px}.logos img{height:58px;width:auto;display:block}.logos .l85{height:66px}
+.logos .sep{width:1px;align-self:stretch;background:#e9d9e6;opacity:.5}
+.brand .eyebrow{font-size:13px;letter-spacing:.03em;color:#e9d9e6;font-weight:600}
+.brand h1{font-family:"Frank Ruhl Libre","David Libre","Times New Roman",serif;font-weight:900;font-size:clamp(30px,7vw,44px);line-height:1.1;margin:2px 0 0;color:var(--cream)}
+.evt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:#e9d9e6;font-size:14px}
+.count{display:flex;align-items:baseline;gap:6px;color:var(--cream)}.count b{font-family:"Frank Ruhl Libre",serif;font-size:30px;font-weight:900}
+@media(max-width:560px){.logos img{height:44px}.logos .l85{height:50px}header.band .hrow{justify-content:center;text-align:center}.evt{justify-content:center}}
+.listbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.lchip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 11px;font-size:14px;font-weight:bold;display:inline-flex;gap:5px;align-items:center}
+.lchip .n{font-size:12px;color:var(--muted);font-weight:600}
+.lchip.on{background:var(--accent);border-color:var(--accent);color:#fff}.lchip.on .n{color:#fff;opacity:.85}
+.lchip .box{width:14px;height:14px;border:1.5px solid currentColor;border-radius:3px;display:inline-grid;place-items:center;font-size:11px;line-height:1}
 .hbtn{background:transparent;color:var(--cream);border:1px solid #a58aa0;border-radius:8px;padding:6px 10px;font-weight:bold;cursor:pointer}
 main{max-width:900px;margin:0 auto;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 40px)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
@@ -69,8 +86,11 @@ label.ck{display:flex;align-items:center;gap:8px;font-weight:bold;margin-top:8px
 </style>
 </head>
 <body>
-<header><div class="hrow"><div><h1>כנס הרבנים · צוות</h1><div class="sub">אסיפת רבנים מיוחדת · י"ד טבת תשפ"ז · אולם קונקורד</div></div>
-<button class="hbtn" id="inst">📲 התקנה כאפליקציה</button></div></header>
+<header class="band"><div class="hrow">
+  <div class="logos"><img class="l85" src="logo-85.svg" alt="85 – מאז, לדורות"><span class="sep" aria-hidden="true"></span><img src="logo-org.svg" alt="המרכז הארצי למען טהרת המשפחה"></div>
+  <div class="brand"><div class="eyebrow">אסיפת רבנים מיוחדת · כשרות המקוואות</div><h1>כנס הרבנים</h1></div>
+  <div class="evt"><div class="count" id="countdown"></div><div>י״ד טבת תשפ״ז · יום חמישי · 20:00<br>אולם קונקורד, כנרת 2, בני ברק</div><button class="hbtn" id="inst">📲 התקנה כאפליקציה</button></div>
+</div></header>
 <div id="instBox" class="card" style="display:none;max-width:868px;margin:12px auto 0"></div>
 <main id="app"><div class="card muted">טוען…</div></main>
 <div id="sheet"></div><div id="toastHost"></div>
@@ -80,7 +100,12 @@ var API="https://script.google.com/macros/s/AKfycbyd9H3ULleMSZrm03sbM0g-cuwJPQyY
 var KEY="kenes_staff_token";
 var RSVP={none:"טרם הוזמן",invited:"הוזמן – ממתין",maybe:"בבירור",yes:"אישר הגעה",no:"לא מגיע"};
 var MODE={"":"לא נקבע",self:"ברכב פרטי",need:"צריך הסעה",arranged:"הסעה סודרה",other:"מגיע בעצמו / תח״צ"};
-var T=null,CONTACT="",D=null,VIEW="list",F={who:"all",list:"",st:"",q:""},LIMIT=60,OPEN=null,MAIL=null;
+var T=null,CONTACT="",D=null,VIEW="list",F={who:"all",st:"",q:""},LIMIT=60,OPEN=null,MAIL=null,SEL=[];
+try{SEL=JSON.parse(localStorage.getItem("kenes_sel")||"[]")||[]}catch(e){SEL=[]}
+function saveSel(){try{localStorage.setItem("kenes_sel",JSON.stringify(SEL))}catch(e){}}
+function R(){return SEL.length?D.rows.filter(function(r){return SEL.indexOf(r.list)>=0}):D.rows}
+(function(){var d=Math.round((new Date("2026-12-24T00:00:00")-new Date(new Date().toDateString()))/864e5),c=document.getElementById("countdown");
+ c.innerHTML=d>0?"<b>"+d+"</b><span>ימים לכנס</span>":d===0?"<b>היום</b><span>הכנס</span>":"<span>הכנס התקיים</span>"})();
 var $=function(s){return document.querySelector(s)};
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function getTok(){try{return localStorage.getItem(KEY)}catch(e){return null}}
@@ -115,16 +140,20 @@ function save(id,path,v){var r=D.byId[id],old=JSON.stringify(g(r,path));setLocal
  .catch(function(){toast("אין חיבור – לא נשמר");setLocal(r,path,old===undefined?undefined:JSON.parse(old));render();if(OPEN)renderSheet()})}
 
 /* ---------- תצוגה ---------- */
-function stats(){var s={n:0,yes:0,pend:0,rem:0,need:0,park:0};D.rows.forEach(function(r){s.n++;if(r.rsvp==="yes")s.yes++;if(r.rsvp==="invited"||r.rsvp==="maybe")s.pend++;
+function stats(){var s={n:0,yes:0,pend:0,rem:0,need:0,park:0};R().forEach(function(r){s.n++;if(r.rsvp==="yes")s.yes++;if(r.rsvp==="invited"||r.rsvp==="maybe")s.pend++;
  var st=remSt(r);if(st==="late"||st==="today")s.rem++;if(g(r,"transport.mode")==="need")s.need++;if(g(r,"parking.need")&&!g(r,"parking.spot"))s.park++});return s}
-function filtered(){var q=F.q.trim();return D.rows.filter(function(r){
- if(F.who==="mine"&&!r.mine)return false;if(F.who==="open"&&r.mine)return false;if(F.list&&r.list!==F.list)return false;
+function filtered(){var q=F.q.trim();return R().filter(function(r){
+ if(F.who==="mine"&&!r.mine)return false;if(F.who==="open"&&r.mine)return false;
  var rs=r.rsvp||"none";if(F.st){if(F.st==="pend"){if(rs!=="invited"&&rs!=="maybe")return false}else if(rs!==F.st)return false}
  if(q&&(r.name+" "+r.city+" "+r.area+" "+r.phone+" "+(r.phone2||"")).indexOf(q)<0)return false;return true})}
-function render(){if(!D)return;var s=stats(),mineN=D.rows.filter(function(r){return r.mine}).length;
- var h='<div class="row" style="margin-bottom:10px"><div><b>שלום '+esc(D.name)+'</b></div><div><button class="btn small" id="rf">רענון</button> <button class="btn small" id="out">יציאה</button></div></div>'+
+function listbar(){var cnt={},keys=[];D.rows.forEach(function(r){if(!r.list)return;if(!cnt[r.list]){cnt[r.list]=0;keys.push(r.list)}cnt[r.list]++});
+ SEL=SEL.filter(function(k){return cnt[k]});
+ return'<div class="listbar"><button class="lchip'+(SEL.length?"":" on")+'" data-sel="">כל הרשימות <span class="n">'+D.rows.length+'</span></button>'+
+ keys.map(function(k){var on=SEL.indexOf(k)>=0;return'<button class="lchip'+(on?" on":"")+'" data-sel="'+esc(k)+'"><span class="box">'+(on?"✓":"")+'</span>'+esc(k)+' <span class="n">'+cnt[k]+'</span></button>'}).join("")+'</div>'}
+function render(){if(!D)return;var s=stats(),mineN=R().filter(function(r){return r.mine}).length;
+ var h='<div class="row" style="margin-bottom:10px"><div><b>שלום '+esc(D.name)+'</b></div><div><button class="btn small" id="rf">רענון</button> <button class="btn small" id="out">יציאה</button></div></div>'+listbar()+
  '<div class="tiles">'+
- '<div class="tile acc" data-go="list"><b>'+s.n+'</b><span>רבנים</span></div>'+
+ '<div class="tile acc" data-go="list"><b>'+s.n+'</b><span>'+(SEL.length?"ברשימות שנבחרו":"רבנים")+'</span></div>'+
  '<div class="tile ok" data-st="yes"><b>'+s.yes+'</b><span>אישרו</span></div>'+
  '<div class="tile warn" data-st="pend"><b>'+s.pend+'</b><span>ממתינים</span></div>'+
  '<div class="tile '+(s.rem?"warn":"acc")+'" data-go="rem"><b>'+s.rem+'</b><span>תזכורות להיום</span></div>'+
@@ -141,10 +170,9 @@ function itemHtml(r,extra){var rs=r.rsvp||"none",st=remSt(r),m=g(r,"transport.mo
  (g(r,"parking.need")?'<span class="pill '+(g(r,"parking.spot")?"ok":"warn")+'">'+(g(r,"parking.spot")?"חניה "+esc(g(r,"parking.spot")):"צריך חניה")+'</span>':"")+
  (st?'<span class="pill '+(st==="late"?"bad":st==="today"?"warn":"acc")+'">תזכורת '+fmtD(r.reminder.date)+'</span>':"")+
  (r.mine?'<span class="pill acc">שלי</span>':"")+(extra||"")+'</div></div>'}
-function listView(mineN){var rows=filtered(),lists=[];D.rows.forEach(function(r){if(r.list&&lists.indexOf(r.list)<0)lists.push(r.list)});
- var h='<div class="chips">'+[["all","הכל ("+D.rows.length+")"],["mine","שלי ("+mineN+")"],["open","לא משויכים ("+(D.rows.length-mineN)+")"]].map(function(c){return'<button class="chip '+(F.who===c[0]?"on":"")+'" data-who="'+c[0]+'">'+c[1]+'</button>'}).join("")+'</div>'+
- '<div class="filters"><select id="fl"><option value="">כל הרשימות</option>'+lists.map(function(l){return'<option'+(l===F.list?" selected":"")+'>'+esc(l)+'</option>'}).join("")+'</select>'+
- '<select id="fs">'+[["","כל הסטטוסים"],["none","טרם הוזמנו"],["pend","ממתינים לתשובה"],["yes","אישרו"],["no","לא מגיעים"]].map(function(o){return'<option value="'+o[0]+'"'+(F.st===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select></div>'+
+function listView(mineN){var rows=filtered(),all=R().length;
+ var h='<div class="chips">'+[["all","הכל ("+all+")"],["mine","שלי ("+mineN+")"],["open","לא משויכים ("+(all-mineN)+")"]].map(function(c){return'<button class="chip '+(F.who===c[0]?"on":"")+'" data-who="'+c[0]+'">'+c[1]+'</button>'}).join("")+'</div>'+
+ '<div class="filters" style="grid-template-columns:1fr"><select id="fs">'+[["","כל הסטטוסים"],["none","טרם הוזמנו"],["pend","ממתינים לתשובה"],["yes","אישרו"],["no","לא מגיעים"]].map(function(o){return'<option value="'+o[0]+'"'+(F.st===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select></div>'+
  '<input id="q" placeholder="חיפוש לפי שם, עיר, טלפון" value="'+esc(F.q)+'" style="margin-bottom:8px">'+
  '<div class="row" style="margin-bottom:8px"><span class="muted">'+rows.length+' רבנים</span>'+(D.canMail?'<button class="btn small" id="mailBtn">✉ שליחת מייל</button>':"")+'</div>';
  if(MAIL){var withMail=rows.filter(function(r){return /@/.test(r.email||"")});
@@ -155,16 +183,16 @@ function listView(mineN){var rows=filtered(),lists=[];D.rows.forEach(function(r)
  if(rows.length>LIMIT)h+='<p style="text-align:center"><button class="btn" id="more">הצגת עוד ('+(rows.length-LIMIT)+')</button></p>';
  return h}
 function remView(){var t=today(),w=function(r){return r.reminder&&r.reminder.date&&!r.reminder.done};
- var late=D.rows.filter(function(r){return w(r)&&r.reminder.date<t}),tod=D.rows.filter(function(r){return w(r)&&r.reminder.date===t}),
- soon=D.rows.filter(function(r){return w(r)&&r.reminder.date>t}).sort(function(a,b){return a.reminder.date<b.reminder.date?-1:1}),
- noAns=D.rows.filter(function(r){return(r.rsvp==="invited"||r.rsvp==="maybe")&&!w(r)});
+ var late=R().filter(function(r){return w(r)&&r.reminder.date<t}),tod=R().filter(function(r){return w(r)&&r.reminder.date===t}),
+ soon=R().filter(function(r){return w(r)&&r.reminder.date>t}).sort(function(a,b){return a.reminder.date<b.reminder.date?-1:1}),
+ noAns=R().filter(function(r){return(r.rsvp==="invited"||r.rsvp==="maybe")&&!w(r)});
  var sec=function(title,cls,arr,ex){return'<div class="col"><h3><span>'+title+'</span><span class="pill '+cls+'">'+arr.length+'</span></h3>'+(arr.slice(0,80).map(function(r){return itemHtml(r,ex?ex(r):"")}).join("")||'<div class="muted">אין</div>')+'</div>'};
  return sec("באיחור","bad",late)+sec("להיום","warn",tod)+sec("בהמשך","acc",soon)+sec("הוזמנו ולא ענו – בלי תזכורת","",noAns)}
-function carsView(){var need=D.rows.filter(function(r){return g(r,"transport.mode")==="need"}),arr=D.rows.filter(function(r){return g(r,"transport.mode")==="arranged"}),
- plan=D.rows.filter(function(r){return r.rsvp==="yes"&&!g(r,"transport.mode")});
+function carsView(){var need=R().filter(function(r){return g(r,"transport.mode")==="need"}),arr=R().filter(function(r){return g(r,"transport.mode")==="arranged"}),
+ plan=R().filter(function(r){return r.rsvp==="yes"&&!g(r,"transport.mode")});
  var sec=function(title,cls,a){return'<div class="col"><h3><span>'+title+'</span><span class="pill '+cls+'">'+a.length+'</span></h3>'+(a.slice(0,80).map(function(r){return itemHtml(r)}).join("")||'<div class="muted">אין</div>')+'</div>'};
  return sec("אישרו – טרם נקבע איך מגיעים","",plan)+sec("צריכים הסעה","warn",need)+sec("הסעה סודרה","ok",arr)}
-function parkView(){var need=D.rows.filter(function(r){return g(r,"parking.need")}),open=need.filter(function(r){return!g(r,"parking.spot")}),set=need.filter(function(r){return g(r,"parking.spot")});
+function parkView(){var need=R().filter(function(r){return g(r,"parking.need")}),open=need.filter(function(r){return!g(r,"parking.spot")}),set=need.filter(function(r){return g(r,"parking.spot")});
  var sec=function(title,cls,a){return'<div class="col"><h3><span>'+title+'</span><span class="pill '+cls+'">'+a.length+'</span></h3>'+(a.slice(0,80).map(function(r){return itemHtml(r)}).join("")||'<div class="muted">אין</div>')+'</div>'};
  return sec("צריכים חניה – טרם שובצו","warn",open)+sec("שובצו","ok",set)}
 function wire(){
@@ -173,7 +201,7 @@ function wire(){
  document.querySelectorAll(".tile[data-st]").forEach(function(b){b.onclick=function(){VIEW="list";F.st=b.dataset.st;render()}});
  document.querySelectorAll("[data-who]").forEach(function(b){b.onclick=function(){F.who=b.dataset.who;LIMIT=60;render()}});
  document.querySelectorAll(".item[data-id]").forEach(function(b){b.onclick=function(e){if(e.target.closest("a"))return;OPEN=b.dataset.id;renderSheet()}});
- var fl=$("#fl");if(fl)fl.onchange=function(){F.list=this.value;LIMIT=60;render()};var fs=$("#fs");if(fs)fs.onchange=function(){F.st=this.value;LIMIT=60;render()};
+ document.querySelectorAll("[data-sel]").forEach(function(b){b.onclick=function(){var k=b.dataset.sel;if(!k)SEL=[];else{var i=SEL.indexOf(k);i>=0?SEL.splice(i,1):SEL.push(k)}saveSel();LIMIT=60;render()}});var fs=$("#fs");if(fs)fs.onchange=function(){F.st=this.value;LIMIT=60;render()};
  var q=$("#q");if(q)q.oninput=function(){F.q=this.value;var p=this.selectionStart;render();var n=$("#q");n.focus();n.setSelectionRange(p,p)};
  var mo=$("#more");if(mo)mo.onclick=function(){LIMIT+=100;render()};
  var mb=$("#mailBtn");if(mb)mb.onclick=function(){MAIL=MAIL?null:{type:"הזמנה"};render()};
