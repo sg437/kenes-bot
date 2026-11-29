@@ -168,6 +168,10 @@ label.ck{display:flex;align-items:center;gap:8px;font-weight:600}
 .task .row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .task.done .ttl{text-decoration:line-through;color:var(--muted)}
 .wrap>.tiles{margin-top:0}
+.namecell{display:flex;align-items:flex-start;gap:10px}
+.pickbox{display:inline-flex;padding:3px 0;cursor:pointer}
+.pickbox input{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
+.expnote{font-size:13px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -211,6 +215,7 @@ label.ck{display:flex;align-items:center;gap:8px;font-weight:600}
 <div id="drawerHost"></div>
 <div id="toastHost"></div>
 
+<script src="export.js"></script>
 <script>
 (function(){
 "use strict";
@@ -221,7 +226,7 @@ const MODE={"":"לא נקבע",self:"מגיע ברכב פרטי",need:"צריך 
 
 const S={rows:[],all:[],byId:new Map(),lists:{...LIST_DEFAULT},event:{},loaded:false,canWrite:true,
   sync:null,syncing:false,view:"list",q:"",list:"",status:"",city:"",tileFilter:"",limit:150,open:null,uid:null,
-  sel:new Set(),owner:"",staff:[],tasks:[],bulk:null,showDone:false};
+  sel:new Set(),pick:new Set(),owner:"",staff:[],tasks:[],bulk:null,showDone:false};
 try{const v=JSON.parse(localStorage.getItem("kenes.sel")||"[]");if(Array.isArray(v))S.sel=new Set(v)}catch(_){}
 const saveSel=()=>{try{localStorage.setItem("kenes.sel",JSON.stringify([...S.sel]))}catch(_){}};
 const R=()=>S.sel.size?S.rows.filter(r=>S.sel.has(r.list)):S.rows;
@@ -327,6 +332,11 @@ function rsvpSelect(r){const v=r.rsvp||"none";return`<select class="rsvp s-${v}"
 function renderList(){
   const cities=[...new Set(R().map(r=>r.city).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"he"));
   const rows=filtered(),shown=rows.slice(0,S.limit);
+  for(const id of S.pick){const r=S.byId.get(id);if(!r||r.deleted)S.pick.delete(id)}
+  const ex=chosen(rows);
+  EXP=()=>{const x=chosen(filtered()),stL={none:"טרם הוזמנו",pending:"ממתינים לתשובה",yes:"אישרו",no:"לא מגיעים"};
+    return{name:"רשימת הרבנים"+(S.sel.size&&!x.picked?" – "+selName():""),cols:LIST_COLS,rows:x.rows,full:FULL_COLS,
+      note:x.picked?"שורות שסומנו":[stL[S.status],S.city,S.owner?(S.owner==="__none"?"ללא אחראי":"אחראי: "+S.owner):"",S.q.trim()?"חיפוש: "+S.q.trim():""].filter(Boolean).join(" · ")}};
   const listOpts=Object.entries(S.lists).map(([k,t])=>`<option value="${esc(k)}"${S.list===k?" selected":""}>${esc(t)}</option>`).join("");
   $("#view").innerHTML=removedBanner()+deletedBanner()+mailPanel(rows)+`
   <div class="filters">
@@ -334,7 +344,7 @@ function renderList(){
     ${S.staff.length?`<select class="inp" id="fOwner" aria-label="אחראי"><option value="">כל האחראים</option>${S.staff.map(n=>`<option${S.owner===n?" selected":""}>${esc(n)}</option>`).join("")}<option value="__none"${S.owner==="__none"?" selected":""}>ללא אחראי</option></select>`:""}
     <select class="inp" id="fCity" aria-label="עיר"><option value="">כל הערים / המועצות</option>${cities.map(c=>`<option${S.city===c?" selected":""}>${esc(c)}</option>`).join("")}</select>
     <button class="btn" id="addBtn" ${S.canWrite?"":"hidden"}>+ הוספת רב</button>
-    <button class="btn" id="csvBtn">ייצוא לאקסל</button>
+    ${expBtns(ex.rows.length,"רבנים",ex.picked)}
     <button class="btn" id="mailBtn" ${S.canWrite&&S.sync&&S.sync.spreadsheetId?"":"hidden"}>✉ שליחת מייל</button>
     ${S.canWrite&&S.staff.length?`<select class="inp" id="bulkOwner" aria-label="שיוך לאחראי"><option value="">שיוך המוצגים לאחראי…</option>${S.staff.map(n=>`<option>${esc(n)}</option>`).join("")}<option value="__clear">ביטול שיוך</option></select>`:""}
   </div>
@@ -346,7 +356,7 @@ function renderList(){
   <div class="tablebox">${rows.length?`<table>
     <thead><tr><th>שם הרב</th><th>רשימה</th><th>טלפון</th><th>אישור הגעה</th><th>אחראי</th><th>רכב</th><th>חניה</th><th>תזכורת</th></tr></thead>
     <tbody>${shown.map(r=>`<tr data-id="${esc(r.id)}">
-      <td><div class="nm">${esc(r.name)}</div><div class="where">${esc(where(r))}</div></td>
+      <td><div class="namecell"><label class="pickbox" title="סימון לייצוא"><input type="checkbox" data-pick="${esc(r.id)}" aria-label="סימון ${esc(r.name)} לייצוא"${S.pick.has(r.id)?" checked":""}></label><div><div class="nm">${esc(r.name)}</div><div class="where">${esc(where(r))}</div></div></div></td>
       <td><span class="listtag">${esc(S.lists[r.list]||r.list)}</span></td>
       <td class="tnum" dir="ltr" style="text-align:right">${esc(r.phone||r.contactPhone||"")}</td>
       <td>${rsvpSelect(r)}${r.rsvpSource==="email"?` <span class="pill acc">מייל</span>`:r.rsvpSource==="staff"?` <span class="pill acc">צוות</span>`:""}${r.mailReply&&r.mailReply.ans==="unclear"&&!(r.rsvpAt>r.mailReply.at)?` <span class="pill warn" title="${esc(r.mailReply.text||"")}">תשובה לא ברורה</span>`:""}${r.mailLast&&!r.mailReply?` <span class="pill" title="נשלח ${esc(fmtTs(r.mailLast.at))}">${esc(r.mailLast.type)} נשלחה</span>`:""}</td>
@@ -363,18 +373,21 @@ function renderList(){
     for(const r of rows)if((r.owner||"")!==o)await save(r.id,{owner:o},true);toast(o?`${rows.length} רבנים שויכו ל${o}`:"השיוך בוטל");S.bulk=null;renderList();
     const m=await claude.use("mcp");if(m&&S.sync&&S.sync.spreadsheetId)setTimeout(()=>exportSnapshot(m,S.sync.spreadsheetId),1500)};
   $("#fCity").onchange=e=>{S.city=e.target.value;S.limit=150;renderList()};
-  $("#addBtn").onclick=addRabbi; $("#csvBtn").onclick=exportCsv;
+  $("#addBtn").onclick=addRabbi;
   $("#mailBtn").onclick=()=>{S.mail=S.mail?null:{type:"הזמנה"};renderList()};
   const mp=$("#mailPanel");if(mp){$("#mailType").onchange=e=>{S.mail.type=e.target.value};$("#mailCancel").onclick=()=>{S.mail=null;renderList()};$("#mailGo").onclick=()=>queueMail(rows)}
   const mb=$("#moreBtn");if(mb)mb.onclick=()=>{S.limit+=300;renderList()};
 }
 $("#view").addEventListener("click",e=>{
   const st=e.target.closest("[data-st]");if(st){S.status=st.dataset.st;S.limit=150;renderList();return}
-  if(e.target.closest("select,button,input,a"))return;
+  if(e.target.closest("select,button,input,a,.pickbox"))return;
   const row=e.target.closest("[data-id]");if(row)openDrawer(row.dataset.id);
 });
 $("#view").addEventListener("change",e=>{const s=e.target.closest("[data-rsvp]");if(!s)return;
   const v=s.value;save(s.dataset.rsvp,{rsvp:v,rsvpSource:"manual",rsvpAt:Date.now()});s.className="rsvp s-"+v;});
+/* סימון שורות לייצוא */
+$("#view").addEventListener("change",e=>{const c=e.target.closest("[data-pick]");if(!c)return;
+  c.checked?S.pick.add(c.dataset.pick):S.pick.delete(c.dataset.pick);if(S.view==="list")renderList()});
 
 /* ---------- reminders ---------- */
 function cardHtml(r,extra){return`<div class="card" data-id="${esc(r.id)}"><div class="row"><span class="nm">${esc(r.name)}</span>${extra||""}</div><div class="meta">${esc(where(r))}${r.phone?` · <span dir="ltr">${esc(r.phone)}</span>`:""}</div>${r.reminder&&r.reminder.note?`<div class="meta">${esc(r.reminder.note)}</div>`:""}</div>`}
@@ -385,7 +398,9 @@ function renderReminders(){
   const soon=R().filter(r=>w(r)&&r.reminder.date>t).sort((a,b)=>a.reminder.date.localeCompare(b.reminder.date));
   const noAns=R().filter(r=>(r.rsvp==="invited"||r.rsvp==="maybe")&&!w(r));
   const done=b=>S.canWrite?`<button class="btn small" data-done="${esc(b.id)}">בוצע</button>`:"";
-  $("#view").innerHTML=`
+  const grp=grouped([["באיחור",late],["להיום",today],["בהמשך",soon],["הוזמנו ולא ענו, בלי תזכורת",noAns]]);
+  EXP=()=>({name:"תזכורות"+selSuffix(),rows:grp,cols:[...GRP_COLS,["תאריך תזכורת",x=>fmtDMY(x.r.reminder&&x.r.reminder.date)],["מה לעשות",x=>x.r.reminder&&x.r.reminder.note]]});
+  $("#view").innerHTML=`${expBar(grp.length,"רבנים")}
   <p class="muted">תזכורת נקבעת בכרטיס של כל רב: תאריך ומה צריך לעשות (להתקשר, לשלוח הזמנה שוב, לוודא הסעה).</p>
   <div class="cols">
     <div class="col"><h3><span>באיחור</span><span class="pill bad tnum">${late.length}</span></h3>${late.map(r=>cardHtml(r,`<span class="pill bad">${fmtDate(r.reminder.date)}</span>${done(r)}`)).join("")||`<div class="muted">אין תזכורות באיחור</div>`}</div>
@@ -411,7 +426,9 @@ function renderCars(){
   const yesNoPlan=R().filter(r=>r.rsvp==="yes"&&!(r.transport&&r.transport.mode));
   const cost=arr.reduce((a,r)=>a+(parseFloat(String(r.transport.cost).replace(/[^\d.]/g,""))||0),0);
   const paid=arr.filter(r=>r.transport.paid).length;
-  $("#view").innerHTML=`
+  const grp=grouped([["אישרו הגעה – טרם נקבע איך מגיעים",yesNoPlan],["צריכים הסעה",need],["הסעה סודרה",arr]]),tr=(x,k)=>x.r.transport&&x.r.transport[k];
+  EXP=()=>({name:"ארגון רכב"+selSuffix(),rows:grp,cols:[...GRP_COLS,["כתובת איסוף",x=>tr(x,"pickup")],["נהג",x=>tr(x,"driver")],["טלפון נהג",x=>tr(x,"driverPhone")],["עלות (₪)",x=>tr(x,"cost")],["שולם",x=>tr(x,"mode")==="arranged"?(tr(x,"paid")?"שולם":"לא שולם"):""]]});
+  $("#view").innerHTML=`${expBar(grp.length,"רבנים")}
   <div class="summary"><span>ממתינים להסעה <b class="tnum">${need.length}</b></span><span>הסעות שסודרו <b class="tnum">${arr.length}</b></span><span>שולמו <b class="tnum">${paid}</b> מתוך ${arr.length}</span><span>עלות כוללת <b class="tnum">${cost.toLocaleString("he-IL")} ₪</b></span><span>מגיעים ברכב פרטי <b class="tnum">${self.length}</b></span></div>
   <div class="cols">
     <div class="col"><h3><span>אישרו הגעה – טרם נקבע איך מגיעים</span><span class="pill tnum">${yesNoPlan.length}</span></h3>${yesNoPlan.map(r=>cardHtml(r)).join("")||`<div class="muted">לכל מי שאישר נקבע אופן הגעה</div>`}</div>
@@ -429,7 +446,9 @@ function renderParking(){
   const selfNo=R().filter(r=>r.transport&&(r.transport.mode==="self"||r.transport.mode==="arranged")&&!needsPark(r)&&r.rsvp!=="no");
   const zones=String(S.event.zones||"").split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
   const byZone={};for(const r of set){const z=r.parking.zone||"ללא אזור";(byZone[z]=byZone[z]||[]).push(r)}
-  $("#view").innerHTML=`
+  const grp=grouped([["מגיעים ברכב – עדיין לא סומן שצריך חניה",selfNo],["צריכים חניה – טרם שובצו",open],["שובצו",set]]),pk=(x,k)=>x.r.parking&&x.r.parking[k];
+  EXP=()=>({name:"חניות"+selSuffix(),rows:grp,cols:[...GRP_COLS,["מספר חניה",x=>pk(x,"spot")],["אזור",x=>pk(x,"zone")],["מספר רכב",x=>pk(x,"plate")]]});
+  $("#view").innerHTML=`${expBar(grp.length,"רבנים")}
   <div class="summary"><span>שובצו <b class="tnum">${set.length}</b></span><span>ממתינים לשיבוץ <b class="tnum">${open.length}</b></span>${cap?`<span>קיבולת <b class="tnum">${cap}</b></span><span>פנויות <b class="tnum">${Math.max(cap-set.length,0)}</b></span>`:`<span><a href="#event">הגדירו קיבולת ואזורי חניה</a></span>`}${zones.length?`<span>אזורים: ${zones.map(esc).join(" · ")}</span>`:""}</div>
   ${cap&&set.length>cap?`<div class="notice">שובצו יותר רכבים ממספר החניות שהוגדר.</div>`:""}
   <div class="cols">
@@ -510,7 +529,9 @@ function renderTasks(){
     <span>${t.due?`<span class="pill ${st==="late"?"bad":st==="today"?"warn":"acc"}">${st==="late"?"באיחור · ":st==="today"?"היום · ":""}${fmtDate(t.due)}</span>`:""}
     ${S.canWrite?(t.done?`<button class="btn small" data-tundo="${esc(t.id)}">החזרה</button>`:`<button class="btn small" data-tdone="${esc(t.id)}">בוצע</button>`)+` <button class="btn small danger" data-tdel="${esc(t.id)}" aria-label="מחיקה">✕</button>`:""}</span></div>
     ${t.note?`<div class="meta muted">${esc(t.note)}</div>`:""}</div>`};
-  $("#view").innerHTML=`
+  const shownTasks=[...order.flatMap(k=>groups[k]),...(S.showDone?done.slice(0,50):[])];
+  EXP=()=>({name:"משימות צוות",rows:shownTasks,cols:[["משימה",t=>t.title],["אחראי",t=>t.owner||"ללא אחראי"],["עד תאריך",t=>fmtDMY(t.due)],["מצב",t=>t.done?"בוצעה":({late:"באיחור",today:"להיום"})[taskDue(t)]||"פתוחה"],["הערה",t=>t.note]]});
+  $("#view").innerHTML=`${expBar(shownTasks.length,"משימות")}
   ${S.canWrite?`<div class="setgrid" style="margin-bottom:14px;grid-template-columns:2fr 1fr 1fr auto;align-items:end">
     <label class="f">משימה חדשה<input class="inp" id="tk-title" value="${esc(TK.title)}" placeholder="למשל: להתקשר לרבני בני ברק שלא ענו"></label>
     <label class="f">אחראי<select class="inp" id="tk-owner"><option value="">ללא</option>${S.staff.map(n=>`<option${TK.owner===n?" selected":""}>${esc(n)}</option>`).join("")}</select></label>
@@ -962,17 +983,45 @@ async function addRabbi(){
   try{await db.collection("rabbis").doc(id).set(rec);openDrawer(id);setTimeout(()=>{const f=$("#d-first");if(f)f.focus()},50)}catch(err){writeFail(err)}
 }
 
-/* ---------- export ---------- */
-async function exportCsv(){
-  const rows=filtered();
-  const cols=[["רשימה",r=>S.lists[r.list]||r.list],["שם",r=>r.name],["עיר / מועצה",r=>r.city],["שכונה / יישוב",r=>r.area],["טלפון",r=>r.phone],["טלפון נוסף",r=>r.phone2],["איש קשר",r=>r.contact],["טלפון איש קשר",r=>r.contactPhone],["מייל",r=>r.email],
+/* ---------- export (אקסל / PDF) ---------- */
+/* כל מסך מגדיר ב-EXP מה מיוצא ממנו: שם הרשימה, העמודות כפי שהן מוצגות, והשורות.
+   ברשימת הרבנים: אם סומנו שורות – מייצאים את המסומנות; אחרת – את הרשימה כפי שהיא מסוננת כעת. */
+const KX=window.KenesExport;
+let EXP=null;
+const chosen=rows=>KX?KX.chooseRows(rows,S.rows,S.pick):{rows,picked:false};
+const fmtDMY=s=>{if(!s)return"";const [y,m,d]=String(s).split("-");return d?`${+d}.${+m}.${y}`:String(s)};
+const selSuffix=()=>S.sel.size?" – "+selName():"";
+const grouped=gs=>gs.flatMap(([g,rs])=>rs.map(r=>({r,g})));
+const transTxt=r=>{const m=r.transport&&r.transport.mode||"";return m?MODE[m]+(m==="arranged"&&r.transport.paid?" · שולם":""):""};
+const parkTxt=r=>needsPark(r)?(r.parking.spot?"חניה "+r.parking.spot:"צריך חניה"):"";
+const remTxt=r=>{const st=remState(r),d=r.reminder&&r.reminder.date;if(!st)return r.reminder&&r.reminder.done&&d?"בוצע":"";return st==="late"?"באיחור · "+fmtDMY(d):st==="today"?"היום":fmtDMY(d)};
+const LIST_COLS=[["שם הרב",r=>r.name],["עיר / אזור",r=>where(r)],["רשימה",r=>S.lists[r.list]||r.list],["טלפון",r=>r.phone||r.contactPhone||""],["אישור הגעה",r=>RSVP[r.rsvp||"none"]],["אחראי",r=>r.owner||""],["רכב",transTxt],["חניה",parkTxt],["תזכורת",remTxt]];
+const GRP_COLS=[["שם הרב",x=>x.r.name],["עיר / אזור",x=>where(x.r)],["טלפון",x=>x.r.phone||""],["מצב",x=>x.g]];
+/* גיליון שני בקובץ האקסל של רשימת הרבנים: כל הפרטים (כמו בייצוא הקודם) */
+const FULL_COLS=[["רשימה",r=>S.lists[r.list]||r.list],["שם",r=>r.name],["עיר / מועצה",r=>r.city],["שכונה / יישוב",r=>r.area],["טלפון",r=>r.phone],["טלפון נוסף",r=>r.phone2],["איש קשר",r=>r.contact],["טלפון איש קשר",r=>r.contactPhone],["מייל",r=>r.email],
     ["אישור הגעה",r=>RSVP[r.rsvp||"none"]],["מלווים",r=>r.guests||0],["אופן הגעה",r=>MODE[r.transport&&r.transport.mode||""]],["נהג",r=>r.transport&&r.transport.driver],["טלפון נהג",r=>r.transport&&r.transport.driverPhone],["כתובת איסוף",r=>r.transport&&r.transport.pickup],["עלות",r=>r.transport&&r.transport.cost],["שולם",r=>r.transport&&r.transport.paid?"כן":""],
     ["צריך חניה",r=>needsPark(r)?"כן":""],["מספר חניה",r=>r.parking&&r.parking.spot],["אזור חניה",r=>r.parking&&r.parking.zone],["מספר רכב",r=>r.parking&&r.parking.plate],["תזכורת",r=>r.reminder&&r.reminder.date],["מה לעשות",r=>r.reminder&&r.reminder.note],["הערות",r=>r.notes]];
-  const q=v=>{v=v==null?"":String(v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const csv="﻿"+[cols.map(c=>q(c[0])).join(","),...rows.map(r=>cols.map(c=>q(c[1](r))).join(","))].join("\r\n");
+function expBtns(n,unit,picked){
+  return `<button class="btn" data-exp="xlsx"${n?"":" disabled"}>ייצוא לאקסל</button><button class="btn" data-exp="pdf"${n?"":" disabled"}>ייצוא ל־PDF</button>`+
+    `<span class="muted expnote tnum">${picked?`ייוצאו ${n} ${unit} שסומנו`:`ייוצאו ${n} ${unit}`}</span>${picked?`<button class="btn small" id="pickClear">ניקוי הסימון</button>`:""}`;
+}
+const expBar=(n,unit)=>`<div class="filters">${expBtns(n,unit)}</div>`;
+$("#view").addEventListener("click",e=>{
+  if(e.target.closest("#pickClear")){S.pick.clear();renderList();return}
+  const b=e.target.closest("[data-exp]");if(b)runExport(b.dataset.exp);
+});
+async function runExport(kind){
+  const d=EXP&&EXP();
+  if(!d||!KX){toast("ייצוא לא זמין בתצוגה הזו");return}
+  if(!d.rows.length){toast("אין מה לייצא");return}
   const dl=await claude.use("downloads");
   if(!dl){toast("ייצוא לא זמין בתצוגה הזו");return}
-  try{await dl.save({filename:`כנס רבנים 85 – ${todayStr()}.csv`,data:new Blob([csv],{type:"text/csv;charset=utf-8"})});}catch(_){toast("הייצוא בוטל")}
+  const cells=cols=>d.rows.map(r=>cols.map(c=>{const v=c[1](r);return v==null?"":v}));
+  let out;
+  try{out=KX.build(kind,{name:d.name,note:d.note,headers:d.cols.map(c=>c[0]),rows:cells(d.cols),
+    extraSheets:d.full?[{name:"כל הפרטים",headers:d.full.map(c=>c[0]),rows:cells(d.full)}]:[]},kind==="pdf"?await KX.loadFonts():null)}
+  catch(_){toast("הייצוא נכשל, נסו שוב");return}
+  try{await dl.save({filename:out.filename,data:new Blob([out.data],{type:out.type})});}catch(_){toast("הייצוא בוטל")}
 }
 
 /* ---------- render ---------- */
@@ -982,7 +1031,7 @@ function render(){
   document.querySelectorAll("#tabs a").forEach(a=>{a.setAttribute("aria-current",a.dataset.v===S.view?"page":"false");
     const extra=a.dataset.v==="tasks"?S.tasks.filter(x=>!x.done&&(taskDue(x)==="late"||taskDue(x)==="today")).length:a.dataset.v==="reminders"?t.late+t.today:a.dataset.v==="cars"?t.need:a.dataset.v==="parking"?t.parkNeed-t.parkSet:0;
     a.innerHTML=a.textContent.replace(/\d+$/,"").trim()+(extra?`<span class="cnt tnum">${extra}</span>`:"");});
-  renderListbar();
+  renderListbar();EXP=null;
   ({list:renderList,reminders:renderReminders,cars:renderCars,parking:renderParking,tasks:renderTasks,event:renderEvent})[S.view]();
   $("#notice").innerHTML=S.canWrite===false?`<div class="notice">יש לך הרשאת צפייה בלבד. כדי לעדכן, בקשו מבעל הכנס גישת עריכה.</div>`:"";
   renderDriveBtn();
