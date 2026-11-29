@@ -22,6 +22,9 @@ const QRCode = require('qrcode');
 const qrcodeTerminal = require('qrcode-terminal');
 const { Client, LocalAuth, RemoteAuth } = require('whatsapp-web.js');
 
+// תקלה לא צפויה בספרייה לא תפיל את כל השרת – רק תירשם ביומן
+process.on('unhandledRejection', (e) => console.error('שגיאה לא מטופלת (ממשיך לרוץ):', e && e.message ? e.message : e));
+
 /* ---------- הגדרות ---------- */
 const PORT = process.env.PORT || 3000;
 const API_SECRET = process.env.API_SECRET || '';
@@ -108,6 +111,8 @@ async function buildAuthStrategy() {
 async function startWhatsApp() {
   client = new Client({
     authStrategy: await buildAuthStrategy(),
+    authTimeoutMs: 180000,   // שרת קטן: לתת לוואטסאפ ווב עד 3 דקות להיטען אחרי הסריקה
+    qrMaxRetries: 0,         // להמשיך להציג QR חדש בלי הגבלה
     puppeteer: {
       headless: true,
       executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
