@@ -287,7 +287,9 @@ function addRabbi(){if(ADDING||!D)return;var m=listMap(),key=(SEL.length&&listKe
   order:n,rsvp:"none",guests:0,reminder:{date:"",note:"",done:false},transport:{mode:"",driver:"",driverPhone:"",pickup:"",cost:"",paid:false},parking:{need:false,spot:"",plate:"",zone:""}};
  ADDING=true;render();
  var fail=function(msg){ADDING=false;toast(msg);render()};
- api("saveField",[T,id,"*",rec]).then(function(x){if(x.expired){ADDING=false;expired();return}if(!x.ok){fail(x.msg||"ההוספה נכשלה");return}
+ /* מנהל: אותה קריאה שמסך המנהל שולח (saveMany). איש צוות: saveField – דורש שסקריפט השרת יאשר רשומה חדשה (נתיב "*") */
+ (D.admin?api("saveMany",[T,[[id,"*",rec]]]):api("saveField",[T,id,"*",rec])).then(function(x){if(x.expired){ADDING=false;expired();return}
+  if(!x.ok){fail(/\(\*\)/.test(x.msg||"")||x.notAdmin?"הוספת רב מאפליקציית הצוות עדיין לא נפתחה בשרת – בינתיים פנו למנהל הכנס":(x.msg||"ההוספה נכשלה"));return}
   ADDING=false;var s0=D.rows[0],byKey=!!(s0&&m[s0.list]&&s0.list!==m[s0.list]),row=JSON.parse(JSON.stringify(rec));
   row.id=id;row.list=byKey?key:m[key];if(!s0||s0.listKey!=null)row.listKey=key;row.mine=true;row.by="צוות: "+D.name;
   D.rows.unshift(row);D.byId[id]=row;ADDED[id]=row;F.q="";F.st="";if(F.who==="open")F.who="all";VIEW="list";
