@@ -139,7 +139,9 @@ function expired(){setTok(null);T=null;closeSheet();showLogin("הכניסה פג
 
 /* ---------- נתונים ---------- */
 function load(quiet){if(!quiet)$("#app").innerHTML='<div class="card muted">טוען את הנתונים…</div>';
- api("myData",[T]).then(function(d){if(!d.ok){expired();return}if(d.admin&&!/staff=1/.test(location.search)){location.replace("admin.html");return}D=d;D.byId={};D.rows.forEach(function(r){D.byId[r.id]=r});render();if(OPEN)renderSheet()})
+ api("myData",[T]).then(function(d){if(!d.ok){expired();return}if(d.admin&&!/staff=1/.test(location.search)){location.replace("admin.html");return}D=d;D.byId={};D.rows.forEach(function(r){D.byId[r.id]=r});
+  /* רב שנוסף כאן ועדיין לא חזר מהשרת – נשאר מוצג עד שיופיע בנתונים */
+  Object.keys(ADDED).forEach(function(id){if(D.byId[id])delete ADDED[id];else if(!ADDED[id].deleted){D.rows.unshift(ADDED[id]);D.byId[id]=ADDED[id]}});render();if(OPEN)renderSheet()})
  .catch(function(){if(!quiet)$("#app").innerHTML='<div class="card">אין חיבור לשרת. <button class="btn small" onclick="load()">ניסיון שוב</button></div>'})}
 function remSt(r){var m=r.reminder||{};if(!m.date||m.done)return"";var t=today();return m.date<t?"late":m.date===t?"today":"soon"}
 function setLocal(r,path,v){var k=path.split("."),o=r;for(var i=0;i<k.length-1;i++){if(!o[k[i]]||typeof o[k[i]]!=="object")o[k[i]]={};o=o[k[i]]}o[k[k.length-1]]=v;if(path==="owner")r.mine=!!v&&v===D.name}
@@ -188,7 +190,7 @@ function listView(mineN){var rows=filtered(),all=R().length;
  var h='<div class="chips">'+[["all","הכל ("+all+")"],["mine","שלי ("+mineN+")"],["open","לא משויכים ("+(all-mineN)+")"]].map(function(c){return'<button class="chip '+(F.who===c[0]?"on":"")+'" data-who="'+c[0]+'">'+c[1]+'</button>'}).join("")+'</div>'+
  '<div class="filters" style="grid-template-columns:1fr"><select id="fs">'+[["","כל הסטטוסים"],["none","טרם הוזמנו"],["pend","ממתינים לתשובה"],["yes","אישרו"],["no","לא מגיעים"]].map(function(o){return'<option value="'+o[0]+'"'+(F.st===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select></div>'+
  '<input id="q" placeholder="חיפוש לפי שם, עיר, טלפון" value="'+esc(F.q)+'" style="margin-bottom:8px">'+
- '<div class="row" style="margin-bottom:8px"><span class="muted">'+rows.length+' רבנים</span>'+(D.canMail?'<button class="btn small" id="mailBtn">✉ שליחת מייל</button>':"")+'</div>'+expRow(ex.rows.length,"רבנים",ex.picked);
+ '<div class="row" style="margin-bottom:8px"><span class="muted">'+rows.length+' רבנים</span><span><button class="btn small" id="addBtn"'+(ADDING?" disabled":"")+'>'+(ADDING?"מוסיף…":"+ הוספת רב")+'</button>'+(D.canMail?' <button class="btn small" id="mailBtn">✉ שליחת מייל</button>':"")+'</span></div>'+expRow(ex.rows.length,"רבנים",ex.picked);
  if(MAIL){var withMail=rows.filter(function(r){return /@/.test(r.email||"")});
   h+='<div class="card" style="border:2px solid var(--accent)"><b>שליחת מייל מ-85@taharat.org</b><p class="muted" style="margin:4px 0 8px">יישלח לרבנים שמוצגים עכשיו לפי הסינון. מי שאין לו כתובת מייל – לא יישלח.</p>'+
   '<select id="mt"><option>הזמנה</option><option'+(MAIL.type==="תזכורת"?" selected":"")+'>תזכורת</option></select>'+
@@ -228,6 +230,7 @@ function wire(){
  var q=$("#q");if(q)q.oninput=function(){F.q=this.value;var p=this.selectionStart;render();var n=$("#q");n.focus();n.setSelectionRange(p,p)};
  document.querySelectorAll("select[data-rsvp]").forEach(function(x){x.onclick=function(e){e.stopPropagation()};x.onchange=function(){save(x.dataset.rsvp,"rsvp",x.value)}});
  var mo=$("#more");if(mo)mo.onclick=function(){LIMIT+=100;render()};
+ var ab=$("#addBtn");if(ab)ab.onclick=addRabbi;
  var mb=$("#mailBtn");if(mb)mb.onclick=function(){if(MAIL){back();return}mark();MAIL={type:"הזמנה"};render();nav()};
  var mn=$("#mailNo");if(mn)mn.onclick=function(){back()};var mt=$("#mt");if(mt)mt.onchange=function(){MAIL.type=this.value};
  var mg=$("#mailGo");if(mg)mg.onclick=function(){var ids=filtered().filter(function(r){return /@/.test(r.email||"")}).map(function(r){return r.id});MAIL.busy=true;render();
@@ -273,6 +276,24 @@ function moveList(id,key){var r=D.byId[id],m=listMap();if(!r||!key||!m[key])retu
  r.list=m[old.list]&&old.list!==m[old.list]?key:m[key];if(old.listKey!=null)r.listKey=key;r.by="צוות: "+D.name;render();if(OPEN)renderSheet();
  api("saveField",[T,id,"list",key]).then(function(x){if(x.expired){expired();return}if(!x.ok)undo(x.msg||"השמירה נכשלה");else toast("הועבר ל"+m[key])}).catch(function(){undo("אין חיבור – לא נשמר")})}
 function autoDisplayName(){var r=D&&D.byId[OPEN],a=$('#sheet [data-p="first"]'),b=$('#sheet [data-p="last"]');return r&&a&&b&&window.KenesNames?KenesNames.autoName(r,a.value,b.value):null}
+/* הוספת רב חדש מאפליקציית הצוות – כמו "+ הוספת רב" במסך המנהל: רשומה שלמה (נתיב "*") שנקלטת באפליקציית המנהל.
+   הרב נוסף לרשימה שנבחרה (או לראשונה), משויך למי שהוסיף, והכרטיס נפתח על "שם פרטי" – שם התצוגה נבנה לבד (names.js). */
+var ADDING=false,ADDED={};
+function addRabbi(){if(ADDING||!D)return;var m=listMap(),key=(SEL.length&&listKeyOf({list:SEL[0]},m))||(D.rows[0]&&listKeyOf(D.rows[0],m))||Object.keys(m)[0];
+ if(!key||!m[key]){toast("אין רשימה להוסיף אליה");return}
+ var id="r"+(1000000+Math.floor(Math.random()*8999999));while(D.byId[id])id="r"+(1000000+Math.floor(Math.random()*8999999));
+ var n=D.rows.reduce(function(a,r){return Math.max(a,+r.order||0)},D.rows.length)+1;
+ var rec={list:key,first:"",last:"",name:"רב חדש",city:"",area:"",phone:"",phone2:"",address:"",contact:"",contactPhone:"",email:"",notes:"",owner:D.name||"",
+  order:n,rsvp:"none",guests:0,reminder:{date:"",note:"",done:false},transport:{mode:"",driver:"",driverPhone:"",pickup:"",cost:"",paid:false},parking:{need:false,spot:"",plate:"",zone:""}};
+ ADDING=true;render();
+ var fail=function(msg){ADDING=false;toast(msg);render()};
+ api("saveField",[T,id,"*",rec]).then(function(x){if(x.expired){ADDING=false;expired();return}if(!x.ok){fail(x.msg||"ההוספה נכשלה");return}
+  ADDING=false;var s0=D.rows[0],byKey=!!(s0&&m[s0.list]&&s0.list!==m[s0.list]),row=JSON.parse(JSON.stringify(rec));
+  row.id=id;row.list=byKey?key:m[key];if(!s0||s0.listKey!=null)row.listKey=key;row.mine=true;row.by="צוות: "+D.name;
+  D.rows.unshift(row);D.byId[id]=row;ADDED[id]=row;F.q="";F.st="";if(F.who==="open")F.who="all";VIEW="list";
+  mark();OPEN=id;render();renderSheet();nav();toast("הרב נוסף – מלאו את הפרטים");
+  var f=$('#sheet [data-p="first"]');if(f){f.scrollIntoView({block:"center"});f.focus()}})
+ .catch(function(){fail("אין חיבור – לא נוסף")})}
 function renderSheet(){var r=D&&D.byId[OPEN];if(!r){closeSheet();return}document.body.style.overflow="hidden";
  var h='<div class="sheet"><header><div class="hrow"><div><div class="sub">'+esc(r.list||"")+(r.mine?" · באחריותך":"")+'</div><h1>'+esc(r.name)+'</h1><div class="sub">'+esc([r.area,r.city].filter(Boolean).join(" · "))+'</div></div><button class="hbtn" id="close">סגירה</button></div></header><main>'+
  '<div class="card">'+[r.phone?"טלפון: "+tel(r.phone):"",r.phone2?"טלפון נוסף: "+tel(r.phone2):"",r.contact?"איש קשר: "+esc(r.contact)+" "+tel(r.contactPhone):"",r.email?'מייל: <a class="tel" href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a>':"",r.address?"כתובת: "+esc(r.address):"",r.notes?'<span class="muted">'+esc(r.notes)+'</span>':""].filter(Boolean).join("<br>")+
@@ -299,7 +320,7 @@ function renderSheet(){var r=D&&D.byId[OPEN];if(!r){closeSheet();return}document
   $("#delNo").onclick=function(){renderSheet()};
   $("#delYes").onclick=function(){var id=r.id;this.disabled=true;api("saveField",[T,id,"deleted",true]).then(function(x){if(x.expired){expired();return}
    if(!x.ok){toast(x.msg||"המחיקה נכשלה");renderSheet();return}
-   D.rows=D.rows.filter(function(y){return y.id!==id});delete D.byId[id];back();render();toast(r.name+" נמחק מהרשימה")}).catch(function(){toast("אין חיבור – לא נמחק");renderSheet()})}};
+   D.rows=D.rows.filter(function(y){return y.id!==id});delete D.byId[id];delete ADDED[id];back();render();toast(r.name+" נמחק מהרשימה")}).catch(function(){toast("אין חיבור – לא נמחק");renderSheet()})}};
  document.querySelectorAll("#sheet [data-seg]").forEach(function(b){b.onclick=function(){save(OPEN,b.dataset.seg,b.dataset.v)}});
  document.querySelectorAll("#sheet [data-ck]").forEach(function(c){c.onchange=function(){save(OPEN,c.dataset.ck,c.checked)}});
  document.querySelectorAll("#sheet [data-p]").forEach(function(i){i.onchange=function(){var p=i.dataset.p,v=i.type==="number"?(+i.value||0):i.value;
