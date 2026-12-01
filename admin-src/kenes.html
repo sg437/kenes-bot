@@ -216,6 +216,7 @@ label.ck{display:flex;align-items:center;gap:8px;font-weight:600}
 <div id="toastHost"></div>
 
 <script src="export.js"></script>
+<script src="names.js"></script>
 <script>
 (function(){
 "use strict";
@@ -966,8 +967,17 @@ $("#drawerHost").addEventListener("click",e=>{
   const rm=e.target.closest("[data-remin]");if(rm){save(S.open,{reminder:{date:addDays(+rm.dataset.remin),done:false}});return}
 });
 $("#drawerHost").addEventListener("change",e=>{
-  const f=e.target.closest("[data-f]");if(f){let v=f.value;if(f.type==="number")v=v===""?0:+v;const p=nest(f.dataset.f,v);if(f.dataset.f==="reminder.date")p.reminder.done=false;save(S.open,p);return}
+  const f=e.target.closest("[data-f]");if(f){let v=f.value;if(f.type==="number")v=v===""?0:+v;const p=nest(f.dataset.f,v);if(f.dataset.f==="reminder.date")p.reminder.done=false;
+    if(f.dataset.f==="first"||f.dataset.f==="last"){const nm=autoDisplayName();if(nm)p.name=nm}
+    save(S.open,p);return}
   const c=e.target.closest("[data-ck]");if(c)save(S.open,nest(c.dataset.ck,c.checked));
+});
+/* "שם לתצוגה" מתעדכן לבד מתוך שם פרטי + שם משפחה (names.js). שם שנערך ידנית ולא תואם לפרטי + משפחה – לא נדרס.
+   העדכון נשמר יחד עם השדה שהשתנה, ולכן מסומן ב-ed כמו כל עריכה באפליקציה וגובר על קובץ הדרייב עד שהערך בקובץ משתנה. */
+function autoDisplayName(){const r=S.byId.get(S.open),a=$("#d-first"),b=$("#d-last");return r&&a&&b&&window.KenesNames?KenesNames.autoName(r,a.value,b.value):null}
+$("#drawerHost").addEventListener("input",e=>{
+  const f=e.target.closest("[data-f]");if(!f||(f.dataset.f!=="first"&&f.dataset.f!=="last"))return;
+  const n=$("#d-name"),r=S.byId.get(S.open);if(n&&r)n.value=autoDisplayName()||r.name||"";
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.open)closeDrawer()});
 

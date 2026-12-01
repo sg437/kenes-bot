@@ -101,6 +101,7 @@ label.ck{display:flex;align-items:center;gap:8px;font-weight:bold;margin-top:8px
 <main id="app"><div class="card muted">טוען…</div></main>
 <div id="sheet"></div><div id="toastHost"></div>
 <script src="export.js"></script>
+<script src="names.js"></script>
 <script>
 "use strict";
 var API="https://script.google.com/macros/s/AKfycbyd9H3ULleMSZrm03sbM0g-cuwJPQyYT1HN3XaRz6ez8CN6RmF2H2q0_gfdi3qYiS-z/exec";
@@ -271,6 +272,7 @@ function moveList(id,key){var r=D.byId[id],m=listMap();if(!r||!key||!m[key])retu
  var undo=function(msg){r.list=old.list;r.listKey=old.listKey;r.by=old.by;toast(msg);render();if(OPEN)renderSheet()};
  r.list=m[old.list]&&old.list!==m[old.list]?key:m[key];if(old.listKey!=null)r.listKey=key;r.by="צוות: "+D.name;render();if(OPEN)renderSheet();
  api("saveField",[T,id,"list",key]).then(function(x){if(x.expired){expired();return}if(!x.ok)undo(x.msg||"השמירה נכשלה");else toast("הועבר ל"+m[key])}).catch(function(){undo("אין חיבור – לא נשמר")})}
+function autoDisplayName(){var r=D&&D.byId[OPEN],a=$('#sheet [data-p="first"]'),b=$('#sheet [data-p="last"]');return r&&a&&b&&window.KenesNames?KenesNames.autoName(r,a.value,b.value):null}
 function renderSheet(){var r=D&&D.byId[OPEN];if(!r){closeSheet();return}document.body.style.overflow="hidden";
  var h='<div class="sheet"><header><div class="hrow"><div><div class="sub">'+esc(r.list||"")+(r.mine?" · באחריותך":"")+'</div><h1>'+esc(r.name)+'</h1><div class="sub">'+esc([r.area,r.city].filter(Boolean).join(" · "))+'</div></div><button class="hbtn" id="close">סגירה</button></div></header><main>'+
  '<div class="card">'+[r.phone?"טלפון: "+tel(r.phone):"",r.phone2?"טלפון נוסף: "+tel(r.phone2):"",r.contact?"איש קשר: "+esc(r.contact)+" "+tel(r.contactPhone):"",r.email?'מייל: <a class="tel" href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a>':"",r.address?"כתובת: "+esc(r.address):"",r.notes?'<span class="muted">'+esc(r.notes)+'</span>':""].filter(Boolean).join("<br>")+
@@ -302,8 +304,15 @@ function renderSheet(){var r=D&&D.byId[OPEN];if(!r){closeSheet();return}document
  document.querySelectorAll("#sheet [data-ck]").forEach(function(c){c.onchange=function(){save(OPEN,c.dataset.ck,c.checked)}});
  document.querySelectorAll("#sheet [data-p]").forEach(function(i){i.onchange=function(){var p=i.dataset.p,v=i.type==="number"?(+i.value||0):i.value;
   if(p==="name"&&!String(v).trim()){toast("אי אפשר להשאיר את השם ריק");i.value=D.byId[OPEN].name||"";return}
+  /* "שם לתצוגה" מתעדכן לבד מתוך שם פרטי + שם משפחה (names.js). שם שנערך ידנית ולא תואם לפרטי + משפחה – לא נדרס.
+     העדכון נשמר כשדה name רגיל, ולכן מסומן ב-ed כמו כל עריכה באפליקציה וגובר על קובץ הדרייב עד שהערך בקובץ משתנה. */
+  var nm=p==="first"||p==="last"?autoDisplayName():null;
+  if(p==="name"){var rr=D.byId[OPEN];if(!rr.ed||typeof rr.ed!=="object")rr.ed={};rr.ed.name=Date.now()}
   /* בלי לצייר מחדש את הכרטיס – כדי שהמעבר לשדה הבא לא ייקטע */
-  save(OPEN,p,v,true)}});
+  save(OPEN,p,v,true);
+  if(nm)save(OPEN,"name",nm,true);
+  if(nm||p==="name"){var ni=$('#sheet [data-p="name"]'),hd=$("#sheet header h1"),cur=D.byId[OPEN].name||"";if(ni&&ni!==i)ni.value=cur;if(hd)hd.textContent=cur}}});
+ document.querySelectorAll('#sheet [data-p="first"],#sheet [data-p="last"]').forEach(function(i){i.oninput=function(){var ni=$('#sheet [data-p="name"]');if(ni)ni.value=autoDisplayName()||D.byId[OPEN].name||""}});
  var ow=$("#sheet [data-own]");if(ow)ow.onchange=function(){var r=D.byId[OPEN];if(r.owner==null)r.owner=ownerOf(r);save(OPEN,"owner",ow.value)};
  var ls=$("#sheet [data-lst]");if(ls)ls.onchange=function(){moveList(OPEN,ls.value)};
  document.querySelectorAll("#sheet [data-rem]").forEach(function(b){b.onclick=function(){save(OPEN,"reminder.date",today(+b.dataset.rem));if(!g(D.byId[OPEN],"reminder.note"))save(OPEN,"reminder.note","לברר אישור הגעה")}})}
