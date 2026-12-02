@@ -740,6 +740,7 @@ const MCP_ERR={needs_reauth:"החיבור ל-Google Sheets פג. חברו אות
   approval_required:"צריך לאשר לאפליקציה גישה ל-Google Sheets. לחצו שוב על סנכרון ואשרו.",consent_required:"צריך לאשר לאפליקציה גישה ל-Google Sheets. לחצו שוב על סנכרון ואשרו.",not_granted:"הגישה ל-Google Sheets נדחתה. אפשר לאפשר אותה מתפריט ההרשאות של הדף.",
   blocked_by_policy:"הארגון חוסם גישה ל-Google Sheets מתוך אפליקציות.",selection_required:"יש יותר מחיבור אחד ל-Google Sheets. בחרו אחד בהגדרות claude.ai.",tool_error:"Google Sheets החזיר שגיאה. בדקו שהקובץ קיים ושיש לכם גישה אליו."};
 /* ---------- כתיבה חזרה לגיליון ---------- */
+const DEL_HEAD="סטטוס באפליקציה",DEL_MARK="נמחק מהאפליקציה";
 const colName=i=>{let s="";for(i++;i>0;i=Math.floor((i-1)/26))s=String.fromCharCode(65+((i-1)%26))+s;return s};
 /* ערך שמתחיל בספרה / + / = / - נכתב כטקסט, כדי שהגיליון לא יהפוך טלפון למספר או טקסט לנוסחה */
 const sheetTx=v=>{v=v==null?"":String(v);return /^[0-9+=\-]/.test(v)?"'"+v:v};
@@ -749,7 +750,7 @@ async function sheetPut(mcp,sid,tabName,row,c,val,W){
   catch(e){W.fail++;W.err=e;return false}
 }
 async function readTab(mcp,sid,tab){
-  const res=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:sid,range:`'${tab.replace(/'/g,"''")}'!A:P`});
+  const res=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:sid,range:`'${tab.replace(/'/g,"''")}'!A:Z`});
   let p=res&&res.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){p=null}}
   if(p&&p.content&&!p.values)p=p.content;
   return (p&&Array.isArray(p.values))?p.values:null;
@@ -800,7 +801,8 @@ async function syncDrive(manual){
       let rows;
       try{rows=await readTab(mcp,srcDef.sid,tabName)}catch(e){
         if(e&&e.retryable){await new Promise(r=>setTimeout(r,800+Math.random()*700));rows=await readTab(mcp,srcDef.sid,tabName)}else throw e}
-      const p=rows?parseRows(rows.length===1?[...rows,[]]:rows):null;
+      /* הרשימה עצמה נקראת מעמודות A–P; העמודות שאחריהן משמשות רק לסימון "נמחק מהאפליקציה" */
+      const p=rows?parseRows((rows.length===1?[...rows,[]]:rows).map(r=>(r||[]).slice(0,16))):null;
       const headerOk=!!(rows&&rows.length&&p&&p.map.some(m=>m==="first"||m==="last"||m==="name"));
       const recs=p?p.recs:[];
       const seen=new Set(),pending=[];
@@ -810,6 +812,11 @@ async function syncDrive(manual){
       const stCol={rsvp:hcol(/^איש(ו)?ר הגעה$/),car:hcol(/^סידור ?\/ ?תשלום רכב$/)};
       const cell=(r,c)=>{const row=rows[r._row-1]||[];return row[c]==null?"":String(row[c]).trim()};
       const put=(r,c,val)=>sheetPut(mcp,srcDef.sid,tabName,r._row,c,val,W);
+      /* רב שנמחק באפליקציה: אי אפשר למחוק שורה בגיליון, אז מסמנים אותה בעמודה "סטטוס באפליקציה" (נוצרת בפעם הראשונה שצריך) */
+      const hraw=headerOk?(rows[p.hrow]||[]):[];
+      let delCol=hraw.findIndex(h=>String(h==null?"":h).trim()===DEL_HEAD);
+      const ensureDelCol=async()=>{if(delCol>=0||!headerOk)return delCol;const c=Math.max(hraw.length,p.hdr.length);if(c>25)return -1;
+        if(!(await sheetPut(mcp,srcDef.sid,tabName,p.hrow+1,c,DEL_HEAD,W)))return -1;delCol=c;return c};
       // מועמדים לשורה בלשונית הזו: מה שמקושר ללשונית, וכל מה שנמצא ברשימה שלה (גם מי שהועבר אליה ידנית באפליקציה)
       const pool=()=>S.all.filter(x=>(x.src===tab||x.list===list)&&!claimed.has(x.id));
       const apply=async(r,k,ex)=>{
@@ -844,6 +851,9 @@ async function syncDrive(manual){
               [stCol.car,transTxt(ex),v=>Object.values(MODE).some(m=>m&&v.startsWith(m))]]){
             if(c<0)continue;const cur=cell(r,c);if(cur===want||(!want&&!ours(cur)))continue;
             if(await put(r,c,want))out.toSheet=(out.toSheet||0)+1}
+          if(r._row){
+            if(ex.deleted){const c=await ensureDelCol();if(c>=0&&cell(r,c)!==DEL_MARK&&await put(r,c,DEL_MARK))out.toSheet=(out.toSheet||0)+1}
+            else if(delCol>=0&&cell(r,delCol)===DEL_MARK&&await put(r,delCol,""))out.toSheet=(out.toSheet||0)+1}
           if(nsv)patch.sv=nsv;if(ned)patch.ed=ned;
           if(ex.src!==tab||ex.srcKey!==k){patch.src=tab;patch.srcKey=k}
           if(ex.removedFromSheet)patch.removedFromSheet=false;
@@ -947,7 +957,7 @@ function parseRows(rows){
   const key=recKey;
   const existing=new Set(S.rows.map(key));
   recs.forEach(r=>r.dup=existing.has(key(r)));
-  return{hdr,map,recs,unknown:hdr.filter((h,i)=>!map[i])};
+  return{hdr,map,recs,unknown:hdr.filter((h,i)=>!map[i]),hrow:rows[0].i};
 }
 function wireImport(){
   const sel=$("#impList"),nw=$("#impNewWrap"),ta=$("#impText");

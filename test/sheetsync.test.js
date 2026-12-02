@@ -106,8 +106,10 @@ test('סנכרון דו-כיווני עם הגיליון', { skip: chromium ? fa
     assert.equal(r.db.r0002.contact, 'יעקב');                 // מה שיש רק בגיליון נכנס לאפליקציה
     // הגיליון השתנה אחרי העריכה באפליקציה – הגיליון גובר, ולא נכתב עליו
     assert.equal(T[4][10], 'שונה בגיליון'); assert.equal(r.db.r0003.notes, 'שונה בגיליון');
-    // רב שנמחק באפליקציה – לא נוגעים בשורה שלו
-    assert.deepEqual(T[5], ['חיפה', 'כהן', 'משה', '054-2']);
+    // רב שנמחק באפליקציה – השורה שלו נשארת, ומסומנת בעמודה חדשה "סטטוס באפליקציה"
+    assert.equal(T[0][11], 'סטטוס באפליקציה'); assert.equal(T[5][11], 'נמחק מהאפליקציה');
+    assert.deepEqual(T[5].slice(0, 4), ['חיפה', 'כהן', 'משה', '054-2']); assert.equal(T[5][10], '');
+    assert.equal(T[1][11] || '', ''); assert.equal(r.sheet['דרג א'][0].length, 7); // לשונית בלי מחוקים – בלי עמודה חדשה
     // רב חדש מהגיליון נכנס לאפליקציה
     assert.equal(r.db.r0005.name, 'מהגיליון חדש'); assert.equal(r.db.r0005.city, 'צפת');
     // רב שנוסף באפליקציה נוסף כשורה חדשה בלשונית של הרשימה שלו, ומקושר אליה
@@ -117,7 +119,7 @@ test('סנכרון דו-כיווני עם הגיליון', { skip: chromium ? fa
     assert.equal(r.db.r9000002.src, undefined);
     assert.deepEqual(r.sheet['מקוואות'][1], ['מודיעין עילית', '', 'אדלר', '', '050-4101940', '', '', '', '', '', '']);
     assert.deepEqual(r.sheet['דרג א'][2], ['הרב ישראל גדול', '', '02-1234567', '', '', '', '=לא נוסחה']);
-    assert.match(r.toast, /נכתבו לגיליון 5 עדכונים ו-3 רבנים חדשים/, r.toast);
+    assert.match(r.toast, /נכתבו לגיליון 6 עדכונים ו-3 רבנים חדשים/, r.toast);
     const count = Object.keys(r.db).length;
 
     // ---- סנכרון שני: שום דבר לא נכתב שוב, שום רב לא משתכפל ולא נמחק ----
@@ -138,6 +140,14 @@ test('סנכרון דו-כיווני עם הגיליון', { skip: chromium ? fa
     r = await sync();
     assert.equal(r.sheet['רבני ערים'][1][10], 'עריכה חדשה'); assert.equal(r.sheet['רבני ערים'][1][8], 'לא מגיע');
     assert.equal(r.writes.length, 2);
+
+    // ---- רב שנמחק הוחזר באפליקציה: הסימון נמחק מהגיליון; רב אחר נמחק: מסומן ----
+    await p.evaluate(() => claude.use('db').then((db) => Promise.all([db.collection('rabbis').doc('r0004').update({ deleted: false }), db.collection('rabbis').doc('r0003').update({ deleted: true })])));
+    r = await sync();
+    assert.equal(r.sheet['רבני ערים'][5][11], ''); assert.equal(r.sheet['רבני ערים'][4][11], 'נמחק מהאפליקציה');
+    assert.equal(r.sheet['רבני ערים'][5][10], 'נמחק'); // ההערה של הרב שהוחזר נכתבת עכשיו לגיליון
+    assert.equal(r.writes.length, 3);
+    r = await sync(); assert.deepEqual(r.writes, []);
 
     // ---- כתיבה לגיליון נכשלת: העריכה נשארת באפליקציה, מדווח, ונכתבת בסנכרון הבא ----
     await p.evaluate(() => { window.__failWrites = true; return claude.use('db').then((db) => db.collection('rabbis').doc('r0002').update({ address: 'הרצל 5', ed: { address: 1000 } })); });
