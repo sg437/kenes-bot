@@ -647,6 +647,9 @@ async function syncStaff(mcp,sid){
   if(names.length&&JSON.stringify(names)!==JSON.stringify(S.staff))await db.doc("meta/staff").set({names});
 }
 let lastSnap="";
+/* עד איזו חותמת זמן כבר נקלטו "עדכוני צוות": מה שנשמר במאגר, או מה שנקלט בסנכרון הנוכחי ועוד לא נשמר */
+let TEAM_TS=0;
+function teamTsNow(){return Math.max(+(S.sync&&S.sync.teamTs)||0,TEAM_TS)}
 function canSetAdmin(){return !window.KENES_PWA||!!window.KENES_CHIEF}
 function cfgSid(){return (S.sync&&S.sync.spreadsheetId)||""}
 async function exportSnapshot(mcp,sid,force){
@@ -662,7 +665,7 @@ async function exportSnapshot(mcp,sid,force){
   const N=Math.max(rows.length+1,1000),blank=Array(12).fill("");
   const values=[head,...rows];while(values.length<N)values.push(blank);
   try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:sid,range:"'שיוך לצוות'!A1:L"+N,values});
-    meta.ts=+(S.sync&&S.sync.teamTs)||0;
+    meta.ts=teamTsNow();
     await mcp.callTool("Google Sheets","update_values",{spreadsheetId:sid,range:"'שיוך לצוות'!N1",values:[[JSON.stringify(meta)]]});lastSnap=key}catch(_){}
 }
 
@@ -671,7 +674,7 @@ async function importTeamUpdates(mcp,sid,out){
   let v;try{const res=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:sid,range:"'עדכוני צוות'!A:F"});
     let p=res&&res.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){p=null}}if(p&&p.content&&!p.values)p=p.content;v=p&&p.values}catch(_){return}
   if(!Array.isArray(v))return;
-  const last=+(S.sync&&S.sync.teamTs)||0;let max=last;const fields=[],special=[];
+  const last=teamTsNow();let max=last;const fields=[],special=[];
   for(const row of v.slice(1)){
     const id=String(row[1]||""),path=String(row[2]||""),ts=+row[5]||0;if(!id||ts<=last)continue;
     if(!/^(\*|[A-Za-z_]\w*(\.[A-Za-z_]\w*)*)$/.test(path))continue;
@@ -711,7 +714,8 @@ async function importTeamUpdates(mcp,sid,out){
       try{await db.collection("rabbis").doc(id).update(pt)}catch(e2){if(e2&&e2.code==="not_found")continue;stop=e.first;err=e2;err.docId=id;break}}
     out.team=(out.team||0)+1}
   const upto=stop?Math.max(last,stop-1):max;
-  if(upto>last)S.sync.teamTs=upto;
+  /* S.sync מגיע מהמאגר כאובייקט נעול – אסור לכתוב עליו. ההתקדמות נשמרת ב-TEAM_TS ונכתבת למאגר בסוף הסנכרון */
+  if(upto>last){TEAM_TS=upto;out.teamTs=upto}
   if(err)throw err;
 }
 
@@ -818,7 +822,7 @@ async function syncDrive(manual){
     await step("עדכונים מהטלפון",()=>importTeamUpdates(mcp,cfg.spreadsheetId,out));
     await step("רשימת הצוות",()=>syncStaff(mcp,cfg.spreadsheetId));
     await step("עדכון הגיליון לצוות",()=>exportSnapshot(mcp,cfg.spreadsheetId));
-    await step("שמירת מצב הסנכרון",()=>db.doc("meta/sync").set({...cfg,lastSync:Date.now(),lastResult:{...out,fails:fails.map(f=>f.name+" – "+errTxt(f.e))}}));
+    await step("שמירת מצב הסנכרון",()=>db.doc("meta/sync").set({...cfg,teamTs:teamTsNow(),lastSync:Date.now(),lastResult:{...out,fails:fails.map(f=>f.name+" – "+errTxt(f.e))}}));
     if(fails.length){const f=fails[0],c=f.e&&f.e.code;
       toast(MCP_ERR[c]||(c==="server_unavailable"?"Google Sheets לא זמין כרגע. נסו שוב בעוד דקה.":`הסנכרון נכשל בשלב "${f.name}" (${errTxt(f.e)})${fails.length>1?` ועוד ${fails.length-1}`:""}`),9000);
     }else if(manual||out.added||out.updated||out.removed||out.answers||out.team)toast(`סנכרון הושלם: ${out.team?`${out.team} עדכוני צוות · `:""}${out.answers?`${out.answers} תשובות חדשות במייל · `:""}${out.added} נוספו · ${out.updated} עודכנו${out.removed?` · ${out.removed} ${cfg.autoDelete?"נמחקו מהאפליקציה כי נמחקו מהקובץ":"נמחקו מהקובץ"}`:""}${out.skipped?` · ${out.skipped} כבר קיימים ברשימה אחרת`:""}`);
