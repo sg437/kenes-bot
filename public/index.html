@@ -248,7 +248,7 @@ function where(r){return[r.area,r.city].filter(Boolean).join(" · ")}
 function remTxt(r){var st=remSt(r),d=g(r,"reminder.date");if(!st)return d&&g(r,"reminder.done")?"בוצע":"";return st==="late"?"באיחור · "+fmtDMY(d):st==="today"?"היום":fmtDMY(d)}
 var LIST_COLS=[["שם הרב",function(r){return r.name}],["עיר / אזור",where],["רשימה",function(r){return listMap()[r.list]||r.list}],["טלפון",function(r){return r.phone}],["טלפון נוסף",function(r){return r.phone2}],
  ["אישור הגעה",function(r){return RSVP[r.rsvp||"none"]}],["הסעה",function(r){var m=g(r,"transport.mode");return m?MODE[m]:""}],
- ["חניה",function(r){return g(r,"parking.need")?(g(r,"parking.spot")?"חניה "+g(r,"parking.spot"):"צריך חניה"):""}],["תזכורת",remTxt],["אחראי",function(r){return ownerOf(r)}]];
+ ["חניה",function(r){return g(r,"parking.need")?(g(r,"parking.spot")?"חניה "+g(r,"parking.spot"):"צריך חניה"):""}],["תזכורת",remTxt],["אחראי",function(r){return ownerOf(r)}],["הערות",function(r){return r.notes||""}]];
 var GRP_COLS=[["שם הרב",function(x){return x.r.name}],["עיר / אזור",function(x){return where(x.r)}],["טלפון",function(x){return x.r.phone}],["מצב",function(x){return x.g}]];
 function expRow(n,unit,picked){var dis=n?"":" disabled";
  return'<div class="row exprow"><span class="muted">'+(picked?"ייוצאו "+n+" "+unit+' שסומנו <button class="btn small" id="pickClear">ניקוי הסימון</button>':"ייוצאו "+n+" "+unit)+'</span>'+
