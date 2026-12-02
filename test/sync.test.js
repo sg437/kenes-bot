@@ -21,10 +21,11 @@ function run(rows, docs, opt = {}) {
     },
     delete: async () => { store.delete(id); },
   }) }), doc: () => ({ set: async () => {} }) };
-  const S = { sync: { teamTs: opt.teamTs || 0 }, byId: new Map(Object.keys(opt.known || docs).map((id) => [id, { id, ...(opt.known || docs)[id] }])), event: {} };
+  // S.sync נעול, כמו האובייקט שמגיע מהמאגר האמיתי – כתיבה עליו זורקת שגיאה
+  const S = { sync: Object.freeze({ teamTs: opt.teamTs || 0 }), byId: new Map(Object.keys(opt.known || docs).map((id) => [id, { id, ...(opt.known || docs)[id] }])), event: {} };
   const mcp = { callTool: async () => ({ payload: { values: [['תאריך', 'מזהה', 'שדה', 'ערך', 'מי', 'חותמת'], ...rows.map((r) => ['1/12/2026', ...r])] } }) };
   const nest = (p, val) => p.split('.').reverse().reduce((a, k) => ({ [k]: a }), val);
-  const fn = new Function('S', 'db', 'CONTACT', 'nest', 'setTimeout', body + '; return importTeamUpdates;')(S, db, CONTACT, nest, (f) => f());
+  const fn = new Function('S', 'db', 'CONTACT', 'nest', 'setTimeout', '"use strict";let TEAM_TS=0;function teamTsNow(){return Math.max(+(S.sync&&S.sync.teamTs)||0,TEAM_TS)}' + body + '; return importTeamUpdates;')(S, db, CONTACT, nest, (f) => f());
   const out = {};
   return fn(mcp, 'sid', out).then(() => ({ S, store, out, writes, error: null }), (error) => ({ S, store, out, writes, error }));
 }
@@ -40,7 +41,7 @@ test('רב שנוסף מהטלפון: הפרטים שמולאו אחר כך נק
   assert.equal(r.store.get('r900').name, 'הרב כהן');
   assert.equal(r.store.get('r900').notes, 'הרב פויפר שלח');
   assert.equal(r.store.get('r900').list, 'shk');
-  assert.equal(r.S.sync.teamTs, 120);
+  assert.equal(r.out.teamTs, 120);
 });
 
 test('עדכון לרב קיים: שדות מקוננים, סימון עריכה, ומי עדכן', async () => {
@@ -55,13 +56,13 @@ test('עדכון לרב קיים: שדות מקוננים, סימון עריכה
   assert.deepEqual(d.transport, { mode: 'need', paid: false });
   assert.equal(d.rsvp, 'yes'); assert.equal(d.rsvpSource, 'staff'); assert.equal(d.rsvpAt, 70);
   assert.ok(d.deleted); assert.equal(d.updatedBy, 'צוות: ב');
-  assert.equal(r.S.sync.teamTs, 80);
+  assert.equal(r.out.teamTs, 80);
   assert.equal(r.writes.length, 1); // כל השדות של אותו רב – כתיבה אחת
 });
 
 test('עדכונים ישנים (לפני הסנכרון הקודם) לא נקלטים שוב', async () => {
   const r = await run([['r1', 'notes', '"ישן"', 'א', '50'], ['r1', 'phone', '"052"', 'א', '90']], { r1: { notes: 'נוכחי' } }, { teamTs: 60 });
-  assert.equal(r.store.get('r1').notes, 'נוכחי'); assert.equal(r.store.get('r1').phone, '052');
+  assert.equal(r.store.get('r1').notes, 'נוכחי'); assert.equal(r.store.get('r1').phone, '052'); assert.equal(r.out.teamTs, 90);
 });
 
 test('רשומה שכבר לא קיימת במאגר – מדלגים עליה, והשאר נקלט', async () => {
@@ -69,14 +70,14 @@ test('רשומה שכבר לא קיימת במאגר – מדלגים עליה, 
     { r1: {}, r3: {} }, { known: { r1: {}, r2: {}, r3: {} } }); // r2 מוכר לאפליקציה אבל נמחק מהמאגר
   assert.equal(r.error, null);
   assert.equal(r.store.get('r1').notes, 'א'); assert.equal(r.store.get('r3').notes, 'ג');
-  assert.equal(r.S.sync.teamTs, 30);
+  assert.equal(r.out.teamTs, 30);
 });
 
 test('תקלה זמנית בכתיבה – ניסיון נוסף מצליח', async () => {
   const r = await run([['r1', 'notes', '"א"', 'א', '10'], ['r2', 'notes', '"ב"', 'א', '20']], { r1: {}, r2: {} }, { failOn: { r1: 1 } });
   assert.equal(r.error, null);
   assert.equal(r.store.get('r1').notes, 'א'); assert.equal(r.store.get('r2').notes, 'ב');
-  assert.equal(r.S.sync.teamTs, 20);
+  assert.equal(r.out.teamTs, 20);
 });
 
 test('תקלה קבועה – עוצרים, מדווחים איפה, ושומרים את ההתקדמות עד אליה', async () => {
@@ -85,7 +86,7 @@ test('תקלה קבועה – עוצרים, מדווחים איפה, ושומר�
   assert.equal(r.error.code, 'rate_limited'); assert.equal(r.error.docId, 'r2');
   assert.equal(r.store.get('r1').notes, 'א'); assert.equal(r.store.get('r1').phone, '05'); // מה שלפני התקלה נקלט
   assert.equal(r.store.get('r3').notes, undefined);
-  assert.equal(r.S.sync.teamTs, 19); // הסנכרון הבא ימשיך מ-r2, ולא יתחיל מההתחלה
+  assert.equal(r.out.teamTs, 19); // הסנכרון הבא ימשיך מ-r2, ולא יתחיל מההתחלה
 });
 
 test('שורה עם ערך ריק או שדה לא תקין לא מפילה את הקליטה', async () => {
