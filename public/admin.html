@@ -166,7 +166,7 @@ label.ck{display:flex;align-items:center;gap:8px;font-weight:600}
 .seg button[aria-pressed="true"].v-maybe,.seg button[aria-pressed="true"].v-invited{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
 .seg button[aria-pressed="true"].v-none,.seg button[aria-pressed="true"].v-m{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 .stamp{font-size:12px;color:var(--muted)}
-.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-weight:700;z-index:30;font-size:14px}
+.toast{max-width:92vw;text-align:center;position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-weight:700;z-index:30;font-size:14px}
 .notice{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-weight:600}
 .setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .drivestamp{font-size:12px;color:var(--muted)}
@@ -256,7 +256,7 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMo
 const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const fmtDate=s=>{if(!s)return"";const [y,m,d]=s.split("-");return `${+d}.${+m}`};
 const g=(o,p)=>p.split(".").reduce((a,k)=>a==null?a:a[k],o);
-function toast(t){const h=$("#toastHost");h.innerHTML=`<div class="toast" role="status">${esc(t)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>h.innerHTML="",2200)}
+function toast(t,ms){const h=$("#toastHost");h.innerHTML=`<div class="toast" role="status">${esc(t)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>h.innerHTML="",ms||2200)}
 
 /* ---------- derived ---------- */
 function where(r){return [r.area,r.city].filter(Boolean).join(" · ")}
@@ -686,18 +686,15 @@ async function importTeamUpdates(mcp,sid,out){
   let v;try{const res=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:sid,range:"'עדכוני צוות'!A:F"});
     let p=res&&res.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){p=null}}if(p&&p.content&&!p.values)p=p.content;v=p&&p.values}catch(_){return}
   if(!Array.isArray(v))return;
-  const last=+(S.sync&&S.sync.teamTs)||0;let max=last;const patches=new Map(),special=[];
+  const last=+(S.sync&&S.sync.teamTs)||0;let max=last;const fields=[],special=[];
   for(const row of v.slice(1)){
     const id=String(row[1]||""),path=String(row[2]||""),ts=+row[5]||0;if(!id||ts<=last)continue;
     if(!/^(\*|[A-Za-z_]\w*(\.[A-Za-z_]\w*)*)$/.test(path))continue;
+    if(row[3]===undefined||row[3]==="")continue;
     let val;try{val=JSON.parse(row[3])}catch(_){val=row[3]}
     if(ts>max)max=ts;
-    if(id.startsWith("task:")||id==="meta:event"||path==="*"){special.push({id,path,val,ts,who:String(row[4]||"")});continue}
-    if(!S.byId.get(id))continue;
-    const pt=patches.get(id)||{};const ks=path.split(".");if(ks[0]==="ed"&&!pt.ed)pt.ed={...(S.byId.get(id).ed||{})};let t=pt;for(let i=0;i<ks.length-1;i++){t[ks[i]]=t[ks[i]]||{};t=t[ks[i]]}t[ks[ks.length-1]]=val;
-    if(path==="rsvp"){pt.rsvpSource="staff";pt.rsvpAt=ts}
-    if(CONTACT.includes(path)){pt.ed=pt.ed||{...(S.byId.get(id).ed||{})};pt.ed[path]=ts}
-    pt.updatedBy=String(row[4]||"");patches.set(id,pt);
+    const x={id,path,val,ts,who:String(row[4]||"")};
+    if(id.startsWith("task:")||id==="meta:event"||path==="*")special.push(x);else fields.push(x);
   }
   // רשומות שלמות ומשימות / פרטי כנס מאפליקציית המנהל – לפי הסדר
   for(const x of special){try{
@@ -710,8 +707,27 @@ async function importTeamUpdates(mcp,sid,out){
       if(ex)await db.collection("rabbis").doc(x.id).update({...rec,updatedAt:Date.now(),updatedBy:x.who});
       else{await db.collection("rabbis").doc(x.id).set({...rec,updatedAt:Date.now(),updatedBy:x.who});S.byId.set(x.id,{...rec,id:x.id})}}
     out.team=(out.team||0)+1}catch(_){}}
-  for(const [id,pt] of patches){pt.updatedAt=Date.now();await db.collection("rabbis").doc(id).update(pt);out.team=(out.team||0)+1}
-  if(max>last)S.sync.teamTs=max;
+  // עדכוני שדות – אחרי הרשומות השלמות, כדי שפרטים של רב שנוסף מהטלפון ייקלטו באותו סנכרון
+  const patches=new Map();
+  for(const x of fields){
+    const cur=S.byId.get(x.id);if(!cur)continue;
+    const e=patches.get(x.id)||{pt:{},first:x.ts},pt=e.pt;const ks=x.path.split(".");if(ks[0]==="ed"&&!pt.ed)pt.ed={...(cur.ed||{})};let t=pt;for(let i=0;i<ks.length-1;i++){t[ks[i]]=t[ks[i]]||{};t=t[ks[i]]}t[ks[ks.length-1]]=x.val;
+    if(x.path==="rsvp"){pt.rsvpSource="staff";pt.rsvpAt=x.ts}
+    if(CONTACT.includes(x.path)){pt.ed=pt.ed||{...(cur.ed||{})};pt.ed[x.path]=x.ts}
+    pt.updatedBy=x.who;patches.set(x.id,e);
+  }
+  // תקלה ברשומה אחת לא עוצרת את השאר. רשומה שכבר לא קיימת – מדלגים. תקלה אחרת – ניסיון נוסף, ואם נכשל עוצרים
+  // ושומרים את ההתקדמות עד אליה, כך שהסנכרון הבא ממשיך מאותה נקודה ולא מתחיל הכול מחדש.
+  let stop=0,err=null;
+  for(const [id,e] of patches){const pt=e.pt;pt.updatedAt=Date.now();
+    try{await db.collection("rabbis").doc(id).update(pt)}
+    catch(e1){if(e1&&e1.code==="not_found")continue;
+      await new Promise(r=>setTimeout(r,1200));
+      try{await db.collection("rabbis").doc(id).update(pt)}catch(e2){if(e2&&e2.code==="not_found")continue;stop=e.first;err=e2;err.docId=id;break}}
+    out.team=(out.team||0)+1}
+  const upto=stop?Math.max(last,stop-1):max;
+  if(upto>last)S.sync.teamTs=upto;
+  if(err)throw err;
 }
 
 /* ---------- Drive sync ---------- */
@@ -755,7 +771,12 @@ async function syncDrive(manual){
   const mcp=await claude.use("mcp");if(!mcp){if(manual)toast("סנכרון לא זמין בתצוגה הזו");return}
   S.syncing=true;renderDriveBtn();
   const out={added:0,updated:0,removed:0,skipped:0};
+  // כל שלב רץ בנפרד: תקלה בשלב אחד לא מונעת את השלבים הבאים, וההודעה בסוף אומרת איזה שלב נכשל ולמה
+  const fails=[];
+  const errTxt=e=>String((e&&(e.code||e.name))||"שגיאה")+(e&&e.message?": "+String(e.message).slice(0,120):"")+(e&&e.docId?" ["+e.docId+"]":"");
+  const step=async(name,fn)=>{try{await fn()}catch(e){fails.push({name,e});try{console.error("sync:",name,e)}catch(_){}}};
   try{
+   await step("קריאת קובץ הדרייב",async()=>{
     let n=S.all.reduce((m,r)=>Math.max(m,/^r\d{1,5}$/.test(r.id)?+r.id.slice(1):0),0);
     const claimed=new Set(),okTabs=new Set();
     const sources=[{sid:cfg.spreadsheetId,tabs:cfg.tabs||{},pre:""},...(cfg.extra||[]).map(e=>({sid:e.spreadsheetId,tabs:e.tabs||{},pre:e.spreadsheetId.slice(0,8)+"|"}))];
@@ -807,15 +828,16 @@ async function syncDrive(manual){
       else await db.collection("rabbis").doc(x.id).update({removedFromSheet:true,updatedAt:Date.now()});
       out.removed++;
     }
-    await importAnswers(mcp,cfg.spreadsheetId,out);
-    await importTeamUpdates(mcp,cfg.spreadsheetId,out);
-    await syncStaff(mcp,cfg.spreadsheetId);
-    await exportSnapshot(mcp,cfg.spreadsheetId);
-    await db.doc("meta/sync").set({...cfg,lastSync:Date.now(),lastResult:out});
-    if(manual||out.added||out.updated||out.removed||out.answers||out.team)toast(`סנכרון הושלם: ${out.team?`${out.team} עדכוני צוות · `:""}${out.answers?`${out.answers} תשובות חדשות במייל · `:""}${out.added} נוספו · ${out.updated} עודכנו${out.removed?` · ${out.removed} ${cfg.autoDelete?"נמחקו מהאפליקציה כי נמחקו מהקובץ":"נמחקו מהקובץ"}`:""}${out.skipped?` · ${out.skipped} כבר קיימים ברשימה אחרת`:""}`);
-  }catch(e){
-    const msg=MCP_ERR[e&&e.code]||(e&&e.code==="server_unavailable"?"Google Sheets לא זמין כרגע. נסו שוב בעוד דקה.":"הסנכרון נכשל. נסו שוב.");
-    if(e&&e.code&&MCP_ERR[e.code]===undefined&&!["server_unavailable"].includes(e.code)&&["invalid_argument","quota_exceeded","unavailable"].includes(e.code))writeFail(e);else toast(msg);
+   });
+    await step("תשובות מהמייל",()=>importAnswers(mcp,cfg.spreadsheetId,out));
+    await step("עדכונים מהטלפון",()=>importTeamUpdates(mcp,cfg.spreadsheetId,out));
+    await step("רשימת הצוות",()=>syncStaff(mcp,cfg.spreadsheetId));
+    await step("עדכון הגיליון לצוות",()=>exportSnapshot(mcp,cfg.spreadsheetId));
+    await step("שמירת מצב הסנכרון",()=>db.doc("meta/sync").set({...cfg,lastSync:Date.now(),lastResult:{...out,fails:fails.map(f=>f.name+" – "+errTxt(f.e))}}));
+    if(fails.length){const f=fails[0],c=f.e&&f.e.code;
+      toast(MCP_ERR[c]||(c==="server_unavailable"?"Google Sheets לא זמין כרגע. נסו שוב בעוד דקה.":`הסנכרון נכשל בשלב "${f.name}" (${errTxt(f.e)})${fails.length>1?` ועוד ${fails.length-1}`:""}`),9000);
+    }else if(manual||out.added||out.updated||out.removed||out.answers||out.team)toast(`סנכרון הושלם: ${out.team?`${out.team} עדכוני צוות · `:""}${out.answers?`${out.answers} תשובות חדשות במייל · `:""}${out.added} נוספו · ${out.updated} עודכנו${out.removed?` · ${out.removed} ${cfg.autoDelete?"נמחקו מהאפליקציה כי נמחקו מהקובץ":"נמחקו מהקובץ"}`:""}${out.skipped?` · ${out.skipped} כבר קיימים ברשימה אחרת`:""}`);
+  }catch(e){toast("הסנכרון נכשל ("+errTxt(e)+")",9000);
   }finally{S.syncing=false;renderDriveBtn()}
 }
 function renderDriveBtn(){const b=$("#driveBtn");if(!b)return;const on=!!(S.sync&&S.sync.spreadsheetId)&&S.canWrite!==false;b.hidden=!on;
