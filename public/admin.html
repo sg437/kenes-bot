@@ -739,8 +739,18 @@ const CONTACT=["first","last","name","city","area","phone","phone2","email","con
 const MCP_ERR={needs_reauth:"החיבור ל-Google Sheets פג. חברו אותו מחדש בהגדרות claude.ai ← Connectors.",server_not_connected:"כדי לסנכרן צריך לחבר את Google Sheets בהגדרות claude.ai ← Connectors.",
   approval_required:"צריך לאשר לאפליקציה גישה ל-Google Sheets. לחצו שוב על סנכרון ואשרו.",consent_required:"צריך לאשר לאפליקציה גישה ל-Google Sheets. לחצו שוב על סנכרון ואשרו.",not_granted:"הגישה ל-Google Sheets נדחתה. אפשר לאפשר אותה מתפריט ההרשאות של הדף.",
   blocked_by_policy:"הארגון חוסם גישה ל-Google Sheets מתוך אפליקציות.",selection_required:"יש יותר מחיבור אחד ל-Google Sheets. בחרו אחד בהגדרות claude.ai.",tool_error:"Google Sheets החזיר שגיאה. בדקו שהקובץ קיים ושיש לכם גישה אליו."};
+/* ---------- כתיבה חזרה לגיליון ---------- */
+const DEL_HEAD="סטטוס באפליקציה",DEL_MARK="נמחק מהאפליקציה";
+const colName=i=>{let s="";for(i++;i>0;i=Math.floor((i-1)/26))s=String.fromCharCode(65+((i-1)%26))+s;return s};
+/* ערך שמתחיל בספרה / + / = / - נכתב כטקסט, כדי שהגיליון לא יהפוך טלפון למספר או טקסט לנוסחה */
+const sheetTx=v=>{v=v==null?"":String(v);return /^[0-9+=\-]/.test(v)?"'"+v:v};
+async function sheetPut(mcp,sid,tabName,row,c,val,W){
+  if(W.fail>=3||W.n>=W.max){W.more++;return false}
+  try{await mcp.callTool("Google Sheets","update_values",{spreadsheetId:sid,range:`'${tabName.replace(/'/g,"''")}'!${colName(c)}${row}`,values:[[sheetTx(val)]]});W.n++;return true}
+  catch(e){W.fail++;W.err=e;return false}
+}
 async function readTab(mcp,sid,tab){
-  const res=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:sid,range:`'${tab.replace(/'/g,"''")}'!A:P`});
+  const res=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:sid,range:`'${tab.replace(/'/g,"''")}'!A:Z`});
   let p=res&&res.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){p=null}}
   if(p&&p.content&&!p.values)p=p.content;
   return (p&&Array.isArray(p.values))?p.values:null;
@@ -777,22 +787,36 @@ async function syncDrive(manual){
   const out={added:0,updated:0,removed:0,skipped:0};
   // כל שלב רץ בנפרד: תקלה בשלב אחד לא מונעת את השלבים הבאים, וההודעה בסוף אומרת איזה שלב נכשל ולמה
   const fails=[];
+  /* כתיבה לגיליון: מונה, תקרה לסנכרון אחד (השאר בסנכרון הבא), ועצירה אחרי כמה כישלונות */
+  const W={n:0,max:250,added:0,maxAdd:60,fail:0,more:0,skip:0,err:null};
   const errTxt=e=>String((e&&(e.code||e.name))||"שגיאה")+(e&&e.message?": "+String(e.message).slice(0,120):"")+(e&&e.docId?" ["+e.docId+"]":"");
   const step=async(name,fn)=>{try{await fn()}catch(e){fails.push({name,e});try{console.error("sync:",name,e)}catch(_){}}};
   try{
    await step("קריאת קובץ הדרייב",async()=>{
     let n=S.all.reduce((m,r)=>Math.max(m,/^r\d{1,5}$/.test(r.id)?+r.id.slice(1):0),0);
-    const claimed=new Set(),okTabs=new Set();
+    const claimed=new Set(),okTabs=new Set(),appended=new Set();
     const sources=[{sid:cfg.spreadsheetId,tabs:cfg.tabs||{},pre:""},...(cfg.extra||[]).map(e=>({sid:e.spreadsheetId,tabs:e.tabs||{},pre:e.spreadsheetId.slice(0,8)+"|"}))];
     for(const srcDef of sources)for(const [tabName,list] of Object.entries(srcDef.tabs)){
       const tab=srcDef.pre+tabName;
       let rows;
       try{rows=await readTab(mcp,srcDef.sid,tabName)}catch(e){
         if(e&&e.retryable){await new Promise(r=>setTimeout(r,800+Math.random()*700));rows=await readTab(mcp,srcDef.sid,tabName)}else throw e}
-      const p=rows?parseRows(rows.length===1?[...rows,[]]:rows):null;
+      /* הרשימה עצמה נקראת מעמודות A–P; העמודות שאחריהן משמשות רק לסימון "נמחק מהאפליקציה" */
+      const p=rows?parseRows((rows.length===1?[...rows,[]]:rows).map(r=>(r||[]).slice(0,16))):null;
       const headerOk=!!(rows&&rows.length&&p&&p.map.some(m=>m==="first"||m==="last"||m==="name"));
       const recs=p?p.recs:[];
       const seen=new Set(),pending=[];
+      /* כתיבה חזרה לגיליון: באיזו עמודה נמצא כל שדה בלשונית הזו, ומה כתוב כרגע בתא */
+      const col={};if(headerOk)p.map.forEach((m,i)=>{if(m&&col[m]==null)col[m]=i});
+      const hcol=re=>headerOk?p.hdr.findIndex(h=>re.test(h)):-1;
+      const stCol={rsvp:hcol(/^איש(ו)?ר הגעה$/),car:hcol(/^סידור ?\/ ?תשלום רכב$/)};
+      const cell=(r,c)=>{const row=rows[r._row-1]||[];return row[c]==null?"":String(row[c]).trim()};
+      const put=(r,c,val)=>sheetPut(mcp,srcDef.sid,tabName,r._row,c,val,W);
+      /* רב שנמחק באפליקציה: אי אפשר למחוק שורה בגיליון, אז מסמנים אותה בעמודה "סטטוס באפליקציה" (נוצרת בפעם הראשונה שצריך) */
+      const hraw=headerOk?(rows[p.hrow]||[]):[];
+      let delCol=hraw.findIndex(h=>String(h==null?"":h).trim()===DEL_HEAD);
+      const ensureDelCol=async()=>{if(delCol>=0||!headerOk)return delCol;const c=Math.max(hraw.length,p.hdr.length);if(c>25)return -1;
+        if(!(await sheetPut(mcp,srcDef.sid,tabName,p.hrow+1,c,DEL_HEAD,W)))return -1;delCol=c;return c};
       // מועמדים לשורה בלשונית הזו: מה שמקושר ללשונית, וכל מה שנמצא ברשימה שלה (גם מי שהועבר אליה ידנית באפליקציה)
       const pool=()=>S.all.filter(x=>(x.src===tab||x.list===list)&&!claimed.has(x.id));
       const apply=async(r,k,ex)=>{
@@ -800,18 +824,42 @@ async function syncDrive(manual){
           claimed.add(ex.id);
           // שדה שנערך באפליקציה (ed) גובר על הקובץ, עד שהערך של אותו שדה משתנה בקובץ עצמו (sv = מה שהיה בקובץ בזמן העריכה)
           const patch={},ed=ex.ed||{},sv=ex.sv||{};let nsv=null,ned=null;
-          for(const f of CONTACT){if(!r[f]||r[f]===ex[f])continue;if(f==="name"&&nameKey(r.name)===nameKey(ex.name))continue;
+          for(const f of CONTACT){
+            const c=col[f];
+            if(c!=null&&r._row&&!ex.deleted){
+              /* יש לשדה עמודה בגיליון – סנכרון דו-כיווני:
+                 שדה שנערך באפליקציה (או שהתא בגיליון ריק) – נכתב לגיליון. שדה שהשתנה בגיליון אחרי העריכה באפליקציה – הגיליון גובר. */
+              const cur=f==="email"?cell(r,c):(r[f]||""),app=String(ex[f]==null?"":ex[f]).trim(),s=sv[f];
+              if(cur===app)continue;
+              if(f==="name"&&nameKey(cur)===nameKey(app))continue;
+              if(cur&&ed[f]&&s&&s.e===ed[f]&&s.v!==cur){(ned=ned||{...ed})[f]=0;patch[f]=cur;continue}
+              if(app?(!cur||ed[f]):(cur&&ed[f]&&f!=="name"&&f!=="first"&&f!=="last")){
+                if(await put(r,c,app)){if(ed[f])(nsv=nsv||{...sv})[f]={v:app,e:ed[f]};out.toSheet=(out.toSheet||0)+1}
+                else if(cur&&ed[f]&&(!s||s.e!==ed[f]))(nsv=nsv||{...sv})[f]={v:cur,e:ed[f]};
+                continue}
+              if(!cur)continue;
+              if(f!=="email"&&app&&app.includes(cur))continue;
+              patch[f]=cur;continue}
+            if(!r[f]||r[f]===ex[f])continue;if(f==="name"&&nameKey(r.name)===nameKey(ex.name))continue;
             if(ed[f]){const s=sv[f];
               if(!s||s.e!==ed[f]){(nsv=nsv||{...sv})[f]={v:r[f],e:ed[f]};continue}
               if(s.v===r[f])continue;
               (ned=ned||{...ed})[f]=0}
             if(f!=="email"&&ex[f]&&String(ex[f]).includes(r[f]))continue;patch[f]=r[f]}
+          /* אישור הגעה והסעה – מהאפליקציה לגיליון (טקסט שהוקלד ידנית בגיליון לא נמחק כל עוד אין סטטוס באפליקציה) */
+          if(r._row&&!ex.deleted)for(const [c,want,ours] of [[stCol.rsvp,ex.rsvp&&ex.rsvp!=="none"?RSVP[ex.rsvp]:"",v=>Object.values(RSVP).includes(v)],
+              [stCol.car,transTxt(ex),v=>Object.values(MODE).some(m=>m&&v.startsWith(m))]]){
+            if(c<0)continue;const cur=cell(r,c);if(cur===want||(!want&&!ours(cur)))continue;
+            if(await put(r,c,want))out.toSheet=(out.toSheet||0)+1}
+          if(r._row){
+            if(ex.deleted){const c=await ensureDelCol();if(c>=0&&cell(r,c)!==DEL_MARK&&await put(r,c,DEL_MARK))out.toSheet=(out.toSheet||0)+1}
+            else if(delCol>=0&&cell(r,delCol)===DEL_MARK&&await put(r,delCol,""))out.toSheet=(out.toSheet||0)+1}
           if(nsv)patch.sv=nsv;if(ned)patch.ed=ned;
           if(ex.src!==tab||ex.srcKey!==k){patch.src=tab;patch.srcKey=k}
           if(ex.removedFromSheet)patch.removedFromSheet=false;
           if(Object.keys(patch).length){patch.updatedAt=Date.now();await db.collection("rabbis").doc(ex.id).update(patch);if(Object.keys(patch).some(f=>CONTACT.includes(f)))out.updated++}
         }else{
-          n++;const {dup,...f}=r;claimed.add("r"+String(n).padStart(4,"0"));
+          n++;const {dup,_row,...f}=r;claimed.add("r"+String(n).padStart(4,"0"));
           await db.collection("rabbis").doc("r"+String(n).padStart(4,"0")).set({first:"",last:"",city:"",area:"",phone:"",phone2:"",address:"",contact:"",contactPhone:"",email:"",notes:"",...f,
             list,order:n,src:tab,srcKey:k,removedFromSheet:false,rsvp:"none",guests:0,reminder:{date:"",note:"",done:false},transport:{mode:"",driver:"",driverPhone:"",pickup:"",cost:"",paid:false},parking:{need:false,spot:"",plate:"",zone:""},updatedAt:Date.now(),updatedBy:S.uid||""});
           out.added++;
@@ -824,6 +872,23 @@ async function syncDrive(manual){
         if(ex)await apply(r,k,ex);else pending.push([r,k]);
       }
       for(const [r,k] of pending)await apply(r,k,nearMatch(r,pool()));
+      /* רב שקיים רק באפליקציה (נוסף מהטלפון / מהמחשב / בייבוא) – נוסף כשורה חדשה בלשונית של הרשימה שלו */
+      if(headerOk&&!appended.has(list)){appended.add(list);
+        for(const x of S.all.filter(x=>!x.deleted&&!x.src&&x.list===list&&!claimed.has(x.id)&&String(x.name||"").trim()&&x.name!=="רב חדש")){
+          if(W.fail>=3||W.added>=W.maxAdd){W.more++;continue}
+          const arr=p.hdr.map((h,i)=>{const f=p.map[i];return f?String(x[f]==null?"":x[f]).trim():""});
+          if(col.name==null&&!arr[col.first]&&!arr[col.last]&&(col.last!=null||col.first!=null))arr[col.last!=null?col.last:col.first]=String(x.name).trim().replace(/^(הרב|ר['׳’]|הרה"ג|האדמו"ר)\s+/,"");
+          if(stCol.rsvp>=0)arr[stCol.rsvp]=x.rsvp&&x.rsvp!=="none"?RSVP[x.rsvp]:"";
+          if(stCol.car>=0)arr[stCol.car]=transTxt(x);
+          /* לפני שכותבים: מוודאים שהשורה תיקרא חזרה כרב עם שם – אחרת בסנכרון הבא היא לא תזוהה */
+          const back=parseRows([p.hdr,arr]);if(!back||back.recs.length!==1){W.skip++;continue}
+          const k=recKey(back.recs[0]);
+          try{await mcp.callTool("Google Sheets","append_values",{spreadsheetId:srcDef.sid,range:`'${tabName.replace(/'/g,"''")}'!A:${colName(Math.max(p.hdr.length,1)-1)}`,values:[arr.map(sheetTx)]})}
+          catch(e){W.fail++;W.err=e;continue}
+          W.added++;claimed.add(x.id);out.toSheetNew=(out.toSheetNew||0)+1;
+          const sv={...(x.sv||{})},ed=x.ed||{};for(const f of CONTACT)if(ed[f]&&col[f]!=null)sv[f]={v:String(x[f]==null?"":x[f]).trim(),e:ed[f]};
+          await db.collection("rabbis").doc(x.id).update({src:tab,srcKey:k,sv,removedFromSheet:false,updatedAt:Date.now()});
+        }}
       if(headerOk)okTabs.add(tab);
     }
     // מחיקה רק אחרי שכל הלשוניות נבדקו: רב שעבר ללשונית אחרת בקובץ נמצא שם ולא נמחק
@@ -833,14 +898,16 @@ async function syncDrive(manual){
       out.removed++;
     }
    });
+    if(W.err)fails.push({name:"כתיבה לגיליון",e:W.err});
+    if(W.more)out.toSheetMore=W.more;
     await step("תשובות מהמייל",()=>importAnswers(mcp,cfg.spreadsheetId,out));
     await step("עדכונים מהטלפון",()=>importTeamUpdates(mcp,cfg.spreadsheetId,out));
     await step("רשימת הצוות",()=>syncStaff(mcp,cfg.spreadsheetId));
     await step("עדכון הגיליון לצוות",()=>exportSnapshot(mcp,cfg.spreadsheetId));
     await step("שמירת מצב הסנכרון",()=>db.doc("meta/sync").set({...cfg,teamTs:teamTsNow(),lastSync:Date.now(),lastResult:{...out,fails:fails.map(f=>f.name+" – "+errTxt(f.e))}}));
     if(fails.length){const f=fails[0],c=f.e&&f.e.code;
-      toast(MCP_ERR[c]||(c==="server_unavailable"?"Google Sheets לא זמין כרגע. נסו שוב בעוד דקה.":`הסנכרון נכשל בשלב "${f.name}" (${errTxt(f.e)})${fails.length>1?` ועוד ${fails.length-1}`:""}`),9000);
-    }else if(manual||out.added||out.updated||out.removed||out.answers||out.team)toast(`סנכרון הושלם: ${out.team?`${out.team} עדכוני צוות · `:""}${out.answers?`${out.answers} תשובות חדשות במייל · `:""}${out.added} נוספו · ${out.updated} עודכנו${out.removed?` · ${out.removed} ${cfg.autoDelete?"נמחקו מהאפליקציה כי נמחקו מהקובץ":"נמחקו מהקובץ"}`:""}${out.skipped?` · ${out.skipped} כבר קיימים ברשימה אחרת`:""}`);
+      toast((c!=="tool_error"&&MCP_ERR[c])||(c==="server_unavailable"?"Google Sheets לא זמין כרגע. נסו שוב בעוד דקה.":`הסנכרון נכשל בשלב "${f.name}" (${errTxt(f.e)})${f.name==="כתיבה לגיליון"?" – העדכונים נשמרו באפליקציה וייכתבו לגיליון בסנכרון הבא":""}${fails.length>1?` ועוד ${fails.length-1}`:""}`),9000);
+    }else if(manual||out.added||out.updated||out.removed||out.answers||out.team||out.toSheet||out.toSheetNew)toast(`סנכרון הושלם: ${out.toSheet||out.toSheetNew?`נכתבו לגיליון ${out.toSheet||0} עדכונים${out.toSheetNew?` ו-${out.toSheetNew} רבנים חדשים`:""}${W.more?` (עוד ${W.more} בסנכרון הבא)`:""} · `:""}${out.team?`${out.team} עדכוני צוות · `:""}${out.answers?`${out.answers} תשובות חדשות במייל · `:""}${out.added} נוספו · ${out.updated} עודכנו${out.removed?` · ${out.removed} ${cfg.autoDelete?"נמחקו מהאפליקציה כי נמחקו מהקובץ":"נמחקו מהקובץ"}`:""}${out.skipped?` · ${out.skipped} כבר קיימים ברשימה אחרת`:""}`);
   }catch(e){toast("הסנכרון נכשל ("+errTxt(e)+")",9000);
   }finally{S.syncing=false;renderDriveBtn()}
 }
@@ -876,18 +943,21 @@ const HEAD=[["city",/^(מועצה( דתית)?|שם מועצה|עיר|ישוב|י
   ["contactPhone",/^טלפון (איש|אשת)? ?קשר$/],["phone2",/^(טלפון נוסף|נייד|טלפון 2)$/],["phone",/^(טלפון|טל['׳]?)$/],["email",/^(מייל|דוא"?ל|אימייל|email|e-mail)$/i],["contact",/^(איש קשר|מזכיר|מזכירות)$/],["address",/^כתובת$/],["notes",/^הערות?$/]];
 function parseImport(text){return parseRows(text.replace(/\r/g,"").split("\n").filter(l=>l.trim()).map(l=>l.split("\t")))}
 function parseRows(rows){
-  rows=rows.filter(r=>r&&r.some(c=>String(c==null?"":c).trim()));if(rows.length<1)return null;
-  const hdr=rows[0].map(String).map(h=>h.trim().replace(/\s+/g," "));const map=hdr.map(h=>{const m=HEAD.find(([,re])=>re.test(h));return m?m[0]:null});
+  /* שומרים את מספר השורה המקורי בגיליון (_row), כדי שאפשר יהיה לכתוב חזרה לאותה שורה */
+  rows=rows.map((r,i)=>({r,i})).filter(x=>x.r&&x.r.some(c=>String(c==null?"":c).trim()));if(rows.length<1)return null;
+  const hdr=rows[0].r.map(String).map(h=>h.trim().replace(/\s+/g," "));const map=hdr.map(h=>{const m=HEAD.find(([,re])=>re.test(h));return m?m[0]:null});
+  /* עמודת "טלפון" שנייה מיד אחרי "איש קשר" היא הטלפון של איש הקשר */
+  map.forEach((m,i)=>{if(m==="phone"&&i>0&&map[i-1]==="contact"&&map.indexOf("phone")<i&&!map.includes("contactPhone"))map[i]="contactPhone"});
   const used=new Set();map.forEach((m,i)=>{if(m&&used.has(m))map[i]=null;else if(m)used.add(m)});
   if(!used.has("city")&&!map[0]&&(used.has("first")||used.has("last")))map[0]="city";
   const EM=/[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+/;
-  const recs=rows.slice(1).map(c=>{const r={};map.forEach((k,i)=>{const v=c[i]==null?"":String(c[i]).trim();if(k&&v)r[k]=v});
-    if(!r.email||!EM.test(r.email)){for(const cell of c){const m=EM.exec(String(cell==null?"":cell));if(m){r.email=m[0];for(const k of Object.keys(r))if(k!=="email"&&String(r[k]).trim()===m[0])delete r[k];break}}}
+  const recs=rows.slice(1).map(({r:c,i:ri})=>{const r={_row:ri+1};map.forEach((k,i)=>{const v=c[i]==null?"":String(c[i]).trim();if(k&&v)r[k]=v});
+    if(!r.email||!EM.test(r.email)){for(const cell of c){const m=EM.exec(String(cell==null?"":cell));if(m){r.email=m[0];for(const k of Object.keys(r))if(k!=="email"&&k!=="_row"&&String(r[k]).trim()===m[0])delete r[k];break}}}
     if(!r.name&&(r.first||r.last))r.name=[r.first,r.last].filter(Boolean).join(" ");return r}).filter(r=>r.name);
   const key=recKey;
   const existing=new Set(S.rows.map(key));
   recs.forEach(r=>r.dup=existing.has(key(r)));
-  return{hdr,map,recs,unknown:hdr.filter((h,i)=>!map[i])};
+  return{hdr,map,recs,unknown:hdr.filter((h,i)=>!map[i]),hrow:rows[0].i};
 }
 function wireImport(){
   const sel=$("#impList"),nw=$("#impNewWrap"),ta=$("#impText");
@@ -914,7 +984,7 @@ async function runImport(){
       list="l"+Date.now().toString(36);await db.doc("meta/lists").set({...S.lists,[list]:nm});}
     let n=S.rows.reduce((m,r)=>Math.max(m,+(String(r.id).replace(/\D/g,""))||0),0);
     const fresh=p.recs.filter(r=>!r.dup);let done=0;
-    for(const r of fresh){n++;const {dup,...f}=r;
+    for(const r of fresh){n++;const {dup,_row,...f}=r;
       await db.collection("rabbis").doc("r"+String(n).padStart(4,"0")).set({first:"",last:"",city:"",area:"",phone:"",phone2:"",address:"",contact:"",contactPhone:"",email:"",notes:"",...f,
         list,order:n,rsvp:"none",guests:0,reminder:{date:"",note:"",done:false},transport:{mode:"",driver:"",driverPhone:"",pickup:"",cost:"",paid:false},parking:{need:false,spot:"",plate:"",zone:""},updatedAt:Date.now(),updatedBy:S.uid||""});
       done++;if(done%10===0)btn.textContent=`מייבא… ${done}/${fresh.length}`;}
