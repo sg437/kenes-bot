@@ -1044,7 +1044,7 @@ const grouped=gs=>gs.flatMap(([g,rs])=>rs.map(r=>({r,g})));
 const transTxt=r=>{const m=r.transport&&r.transport.mode||"";return m?MODE[m]+(m==="arranged"&&r.transport.paid?" · שולם":""):""};
 const parkTxt=r=>needsPark(r)?(r.parking.spot?"חניה "+r.parking.spot:"צריך חניה"):"";
 const remTxt=r=>{const st=remState(r),d=r.reminder&&r.reminder.date;if(!st)return r.reminder&&r.reminder.done&&d?"בוצע":"";return st==="late"?"באיחור · "+fmtDMY(d):st==="today"?"היום":fmtDMY(d)};
-const LIST_COLS=[["שם הרב",r=>r.name],["עיר / אזור",r=>where(r)],["רשימה",r=>S.lists[r.list]||r.list],["טלפון",r=>r.phone||r.contactPhone||""],["אישור הגעה",r=>RSVP[r.rsvp||"none"]],["אחראי",r=>r.owner||""],["רכב",transTxt],["חניה",parkTxt],["תזכורת",remTxt]];
+const LIST_COLS=[["שם הרב",r=>r.name],["עיר / אזור",r=>where(r)],["רשימה",r=>S.lists[r.list]||r.list],["טלפון",r=>r.phone||r.contactPhone||""],["אישור הגעה",r=>RSVP[r.rsvp||"none"]],["אחראי",r=>r.owner||""],["רכב",transTxt],["חניה",parkTxt],["תזכורת",remTxt],["הערות",r=>r.notes||""]];
 const GRP_COLS=[["שם הרב",x=>x.r.name],["עיר / אזור",x=>where(x.r)],["טלפון",x=>x.r.phone||""],["מצב",x=>x.g]];
 /* גיליון שני בקובץ האקסל של רשימת הרבנים: כל הפרטים (כמו בייצוא הקודם) */
 const FULL_COLS=[["רשימה",r=>S.lists[r.list]||r.list],["שם",r=>r.name],["עיר / מועצה",r=>r.city],["שכונה / יישוב",r=>r.area],["טלפון",r=>r.phone],["טלפון נוסף",r=>r.phone2],["איש קשר",r=>r.contact],["טלפון איש קשר",r=>r.contactPhone],["מייל",r=>r.email],

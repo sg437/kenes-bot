@@ -169,6 +169,9 @@ test('הכפתורים קיימים בשתי האפליקציות, ומסך המ
     assert.match(html, /data-exp="pdf"[^>]*>ייצוא ל־PDF</);
     assert.match(html, /chooseRows\(/);
   }
+  // עמודת ההערות מיוצאת מרשימת הרבנים בשתי האפליקציות (אקסל ו-PDF)
+  assert.match(src, /const LIST_COLS=\[.*\["הערות",r=>r\.notes\|\|""\]\];/);
+  assert.match(staff, /var LIST_COLS=\[[\s\S]*?\["הערות",function\(r\)\{return r\.notes\|\|""\}\]\];/);
   // כל מסך רשימה מגדיר מה מיוצא ממנו
   assert.equal((src.match(/EXP=\(\)=>/g) || []).length, 5); // רבנים, תזכורות, רכב, חניות, משימות
   assert.equal((staff.match(/EXP=function\(\)/g) || []).length, 4); // רבנים, תזכורות, רכב, חניה
