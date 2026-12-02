@@ -100,6 +100,7 @@ label.ck{display:flex;align-items:center;gap:8px;font-weight:bold;margin-top:8px
 <div id="instBox" class="card" style="display:none;max-width:868px;margin:12px auto 0"></div>
 <main id="app"><div class="card muted">טוען…</div></main>
 <div id="sheet"></div><div id="toastHost"></div>
+<script src="search.js"></script>
 <script src="export.js"></script>
 <script src="names.js"></script>
 <script>
@@ -155,7 +156,8 @@ function stats(){var s={n:0,yes:0,pend:0,rem:0,need:0,park:0};R().forEach(functi
 function filtered(){var q=F.q.trim();return R().filter(function(r){
  if(F.who==="mine"&&!r.mine)return false;if(F.who==="open"&&r.mine)return false;
  var rs=r.rsvp||"none";if(F.st){if(F.st==="pend"){if(rs!=="invited"&&rs!=="maybe")return false}else if(rs!==F.st)return false}
- if(q&&(r.name+" "+r.city+" "+r.area+" "+r.phone+" "+(r.phone2||"")).indexOf(q)<0)return false;return true})}
+ /* אותו חיפוש כמו במסך המנהל: בכל פרטי הרב, כולל הערות */
+ if(q&&!KenesSearch.match(q,r,[listMap()[r.list]||r.list,ownerOf(r)]))return false;return true})}
 function listbar(){var cnt={},keys=[];D.rows.forEach(function(r){if(!r.list)return;if(!cnt[r.list]){cnt[r.list]=0;keys.push(r.list)}cnt[r.list]++});
  SEL=SEL.filter(function(k){return cnt[k]});
  return'<div class="listbar"><button class="lchip'+(SEL.length?"":" on")+'" data-sel="">כל הרשימות <span class="n">'+D.rows.length+'</span></button>'+
@@ -189,7 +191,7 @@ function listView(mineN){var rows=filtered(),all=R().length;
   return{name:"רשימת הרבנים"+(x.picked?"":selSuffix()),cols:LIST_COLS,rows:x.rows,note:x.picked?"שורות שסומנו":[whoL[F.who],stL[F.st],F.q.trim()?"חיפוש: "+F.q.trim():""].filter(Boolean).join(" · ")}};
  var h='<div class="chips">'+[["all","הכל ("+all+")"],["mine","שלי ("+mineN+")"],["open","לא משויכים ("+(all-mineN)+")"]].map(function(c){return'<button class="chip '+(F.who===c[0]?"on":"")+'" data-who="'+c[0]+'">'+c[1]+'</button>'}).join("")+'</div>'+
  '<div class="filters" style="grid-template-columns:1fr"><select id="fs">'+[["","כל הסטטוסים"],["none","טרם הוזמנו"],["pend","ממתינים לתשובה"],["yes","אישרו"],["no","לא מגיעים"]].map(function(o){return'<option value="'+o[0]+'"'+(F.st===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select></div>'+
- '<input id="q" placeholder="חיפוש לפי שם, עיר, טלפון" value="'+esc(F.q)+'" style="margin-bottom:8px">'+
+ '<input id="q" placeholder="חיפוש לפי שם, עיר, טלפון, הערות" value="'+esc(F.q)+'" style="margin-bottom:8px">'+
  '<div class="row" style="margin-bottom:8px"><span class="muted">'+rows.length+' רבנים</span><span><button class="btn small" id="addBtn"'+(ADDING?" disabled":"")+'>'+(ADDING?"מוסיף…":"+ הוספת רב")+'</button>'+(D.canMail?' <button class="btn small" id="mailBtn">✉ שליחת מייל</button>':"")+'</span></div>'+expRow(ex.rows.length,"רבנים",ex.picked);
  if(MAIL){var withMail=rows.filter(function(r){return /@/.test(r.email||"")});
   h+='<div class="card" style="border:2px solid var(--accent)"><b>שליחת מייל מ-85@taharat.org</b><p class="muted" style="margin:4px 0 8px">יישלח לרבנים שמוצגים עכשיו לפי הסינון. מי שאין לו כתובת מייל – לא יישלח.</p>'+

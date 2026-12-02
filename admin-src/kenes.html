@@ -215,6 +215,7 @@ label.ck{display:flex;align-items:center;gap:8px;font-weight:600}
 <div id="drawerHost"></div>
 <div id="toastHost"></div>
 
+<script src="search.js"></script>
 <script src="export.js"></script>
 <script src="names.js"></script>
 <script>
@@ -319,7 +320,9 @@ function filtered(){
     if(S.owner){if(S.owner==="__none"){if(r.owner)return false}else if(r.owner!==S.owner)return false}
     if(S.city&&r.city!==S.city)return false;
     if(S.status){if(S.status==="pending"){if(!(r.rsvp==="invited"||r.rsvp==="maybe"))return false}else if((r.rsvp||"none")!==S.status)return false}
-    if(q){const hay=[r.name,r.first,r.last,r.city,r.area,r.phone,r.phone2,r.contact,r.contactPhone,r.notes,r.email,r.owner].join(" ").toLowerCase();if(!q.split(/\s+/).every(w=>hay.includes(w)))return false}
+    /* החיפוש המשותף (search.js) – אותן תוצאות כמו באפליקציית הצוות. בלי הקובץ: החיפוש הקודם */
+    if(q){if(window.KenesSearch){if(!KenesSearch.match(q,r,[S.lists[r.list]||r.list]))return false}
+      else{const hay=[r.name,r.first,r.last,r.city,r.area,r.phone,r.phone2,r.contact,r.contactPhone,r.notes,r.email,r.owner].join(" ").toLowerCase();if(!q.split(/\s+/).every(w=>hay.includes(w)))return false}}
     return true;
   });
 }
@@ -341,7 +344,7 @@ function renderList(){
   const listOpts=Object.entries(S.lists).map(([k,t])=>`<option value="${esc(k)}"${S.list===k?" selected":""}>${esc(t)}</option>`).join("");
   $("#view").innerHTML=removedBanner()+deletedBanner()+mailPanel(rows)+`
   <div class="filters">
-    <input type="search" class="inp" id="q" placeholder="חיפוש לפי שם, עיר, טלפון…" value="${esc(S.q)}">
+    <input type="search" class="inp" id="q" placeholder="חיפוש לפי שם, עיר, טלפון, הערות…" value="${esc(S.q)}">
     ${S.staff.length?`<select class="inp" id="fOwner" aria-label="אחראי"><option value="">כל האחראים</option>${S.staff.map(n=>`<option${S.owner===n?" selected":""}>${esc(n)}</option>`).join("")}<option value="__none"${S.owner==="__none"?" selected":""}>ללא אחראי</option></select>`:""}
     <select class="inp" id="fCity" aria-label="עיר"><option value="">כל הערים / המועצות</option>${cities.map(c=>`<option${S.city===c?" selected":""}>${esc(c)}</option>`).join("")}</select>
     <button class="btn" id="addBtn" ${S.canWrite?"":"hidden"}>+ הוספת רב</button>
