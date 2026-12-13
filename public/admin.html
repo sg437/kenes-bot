@@ -394,7 +394,7 @@ function renderList(){
   $("#fCity").onchange=e=>{S.city=e.target.value;S.limit=150;renderList()};
   $("#addBtn").onclick=addRabbi;
   $("#mailBtn").onclick=()=>{S.mail=S.mail?null:{type:"הזמנה"};renderList()};
-  const mp=$("#mailPanel");if(mp){$("#mailType").onchange=e=>{S.mail.type=e.target.value};$("#mailCancel").onclick=()=>{S.mail=null;renderList()};$("#mailGo").onclick=()=>queueMail(rows)}
+  const mp=$("#mailPanel");if(mp){$("#mailType").onchange=e=>{S.mail.type=e.target.value};$("#mailNote").oninput=e=>{S.mail.note=e.target.value};$("#mailCancel").onclick=()=>{S.mail=null;renderList()};$("#mailGo").onclick=()=>queueMail(rows)}
   const mb=$("#moreBtn");if(mb)mb.onclick=()=>{S.limit+=300;renderList()};
 }
 $("#view").addEventListener("click",e=>{
@@ -612,26 +612,36 @@ function mailPanel(rows){
   return`<div class="setgrid" id="mailPanel" style="grid-template-columns:1fr;margin-bottom:14px;border:2px solid var(--accent)">
     <b style="font-size:18px">שליחת מייל מכתובת המערכת 85@taharat.org</b>
     <p class="muted" style="margin:0">הנמענים הם הרבנים שמוצגים עכשיו ברשימה, לפי החיפוש והסינון שבחרתם. כדי לשלוח רק לחלק מהם, סננו קודם, למשל לפי "טרם הוזמנו" או "ממתינים לתשובה".</p>
-    <label class="f">סוג המייל<select class="inp" id="mailType">${["הזמנה","תזכורת"].map(t=>`<option${S.mail.type===t?" selected":""}>${t}</option>`).join("")}</select></label>
+    <label class="f">סוג המייל<select class="inp" id="mailType">${mailTypes().map(t=>`<option${S.mail.type===t?" selected":""}>${esc(t)}</option>`).join("")}</select></label>
+    <label class="f">תוספת אישית למייל (לא חובה)<textarea class="inp" id="mailNote" maxlength="2000" placeholder="כמה מילים שיופיעו במייל, מתחת לנוסח הקבוע">${esc(S.mail.note||"")}</textarea></label>
     <div><b class="tnum">${ok.length}</b> נמענים עם מייל${no?` · <span class="muted">${no} בלי כתובת מייל (לא יישלח להם)</span>`:""}</div>
-    <p class="muted" style="margin:0">את נוסח המייל עורכים בלשונית "נוסח מייל" בקובץ בדרייב. המיילים נשלחים תוך כ-5 דקות, ומי שעונה מתעדכן כאן אוטומטית.</p>
+    <p class="muted" style="margin:0">את נוסח המייל ואת הקבצים המצורפים (למשל ההזמנה) עורכים בלשונית "נוסח מייל" בקובץ בדרייב. המיילים נשלחים תוך כ-5 דקות, ומי שעונה מתעדכן כאן אוטומטית.</p>
     <div style="display:flex;gap:8px"><button class="btn" id="mailGo" style="background:var(--accent);color:#fff;border-color:var(--accent)" ${ok.length&&!S.mail.busy?"":"disabled"}>${S.mail.busy?"מכניס לתור…":`שליחה ל-${ok.length} נמענים`}</button><button class="btn" id="mailCancel">ביטול</button></div>
   </div>`;
 }
+/* סוגי המיילים = השורות בלשונית "נוסח מייל" */
+function mailTypes(){if(S.mailTypes===undefined){S.mailTypes=null;loadMailTypes()}return S.mailTypes&&S.mailTypes.length?S.mailTypes:["הזמנה","תזכורת"]}
+async function loadMailTypes(){try{const res=await sheetCall("get_values",{range:"'נוסח מייל'!A2:A50"});let p=res&&res.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(_){p=null}}if(p&&p.content&&!p.values)p=p.content;
+  const v=((p&&p.values)||[]).map(r=>String(r[0]||"").trim()).filter(Boolean);S.mailTypes=[...new Set(v)];if(S.mail&&S.view==="list")renderList();if(S.open)renderDrawer()}catch(_){S.mailTypes=[]}}
+/* הכנסה לתור השליחה (הסקריפט שולח מ-85@ תוך כמה דקות). עמודה G = תוספת אישית */
+async function queueTo(list,type,note){
+  const cfg=S.sync;if(!cfg||!cfg.spreadsheetId)throw{code:"unavailable"};
+  const ok=list.filter(r=>MAIL_RE.test(String(r.email||"").trim()));if(!ok.length)return 0;
+  const mcp=await claude.use("mcp");if(!mcp)throw{code:"unavailable"};
+  note=String(note||"").trim().slice(0,2000);
+  for(let i=0;i<ok.length;i+=200){
+    await mcp.callTool("Google Sheets","append_values",{spreadsheetId:cfg.spreadsheetId,range:"'תור שליחה'!A:G",
+      values:ok.slice(i,i+200).map(r=>[r.id,r.name||"",String(r.email).trim(),type,"ממתין","",note])});
+  }
+  const at=Date.now();
+  for(const r of ok){const patch={mailLast:{type,at}};if(!r.rsvp||r.rsvp==="none")patch.rsvp="invited";await save(r.id,patch,true)}
+  return ok.length;
+}
 async function queueMail(rows){
-  const cfg=S.sync;if(!cfg||!cfg.spreadsheetId||!S.mail||S.mail.busy)return;
-  const type=S.mail.type,ok=rows.filter(r=>MAIL_RE.test(String(r.email||"").trim()));if(!ok.length)return;
-  const mcp=await claude.use("mcp");if(!mcp){toast("שליחה לא זמינה בתצוגה הזו");return}
+  if(!S.mail||S.mail.busy)return;
   S.mail.busy=true;renderList();
-  try{
-    for(let i=0;i<ok.length;i+=200){
-      await mcp.callTool("Google Sheets","append_values",{spreadsheetId:cfg.spreadsheetId,range:"'תור שליחה'!A:F",
-        values:ok.slice(i,i+200).map(r=>[r.id,r.name||"",String(r.email).trim(),type,"ממתין",""])});
-    }
-    const at=Date.now();
-    for(const r of ok){const patch={mailLast:{type,at}};if(!r.rsvp||r.rsvp==="none")patch.rsvp="invited";await save(r.id,patch,true)}
-    S.mail=null;toast(`${ok.length} מיילים נכנסו לתור. הם יישלחו מ-85@taharat.org תוך כמה דקות`);
-  }catch(e){S.mail.busy=false;toast(MCP_ERR[e&&e.code]||"ההכנסה לתור נכשלה. נסו שוב.")}
+  try{const n=await queueTo(rows,S.mail.type,S.mail.note);if(n){S.mail=null;toast(`${n} מיילים נכנסו לתור. הם יישלחו מ-85@taharat.org תוך כמה דקות`)}else S.mail.busy=false}
+  catch(e){S.mail.busy=false;toast(MCP_ERR[e&&e.code]||"ההכנסה לתור נכשלה. נסו שוב.")}
   renderList();
 }
 const ANS_MAP={"מגיע":"yes","לא מגיע":"no","אולי":"maybe","לא ברור":"unclear","הערה":"note"};
@@ -1014,6 +1024,19 @@ function inp(r,path,label,opt={}){const v=g(r,path);const id="d-"+path.replace(/
   if(opt.area)return`<label class="f"${opt.wide?' style="grid-column:1/-1"':""}>${label}<textarea class="inp" id="${id}" data-f="${path}" ${dis}>${esc(v||"")}</textarea></label>`;
   return`<label class="f"${opt.wide?' style="grid-column:1/-1"':""}>${label}<input class="inp${opt.num?" tnum":""}" id="${id}" data-f="${path}" type="${opt.type||"text"}" value="${esc(v==null?"":v)}" ${opt.ltr?'dir="ltr"':""} ${opt.ph?`placeholder="${esc(opt.ph)}"`:""} ${dis}></label>`}
 function seg(r,path,map,cls){const v=g(r,path)||"";return`<div class="seg" role="group">${Object.entries(map).map(([k,t])=>`<button type="button" class="${cls?"v-"+(k||"none"):"v-m"}" data-seg="${path}" data-val="${k}" aria-pressed="${v===k}" ${S.canWrite?"":"disabled"}>${t}</button>`).join("")}</div>`}
+/* שליחת מייל לרב הזה בלבד, מתוך הכרטיס */
+const DM={id:null,type:"הזמנה",note:"",busy:false};
+function drawerMail(r){
+  if(DM.id!==r.id){DM.id=r.id;DM.note="";DM.busy=false}
+  const em=String(r.email||"").trim();
+  if(!MAIL_RE.test(em))return`<fieldset><legend>שליחת מייל</legend><div class="muted">אין לרב הזה כתובת מייל. אפשר להוסיף אותה בפרטי הקשר שלמעלה.</div></fieldset>`;
+  return`<fieldset><legend>שליחת מייל</legend>
+    <div class="muted" style="margin-bottom:8px">יישלח מ-85@taharat.org אל <span dir="ltr">${esc(em)}</span></div>
+    <label class="f">סוג המייל<select class="inp" id="d-mtype">${mailTypes().map(t=>`<option${DM.type===t?" selected":""}>${esc(t)}</option>`).join("")}</select></label>
+    <label class="f" style="margin-top:8px">תוספת אישית (לא חובה)<textarea class="inp" id="d-mnote" maxlength="2000" placeholder="למשל: כבוד הרב, נשמח מאוד לראותך בין המשתתפים">${esc(DM.note)}</textarea></label>
+    <div style="margin-top:10px"><button class="btn primary" id="d-msend" ${DM.busy?"disabled":""}>${DM.busy?"שולח…":"✉ שליחת המייל"}</button></div>
+  </fieldset>`;
+}
 function renderDrawer(){
   const r=S.byId.get(S.open);if(!r){closeDrawer();return}
   const act=document.activeElement,actId=act&&act.closest&&act.closest(".drawer")?act.id:null,actVal=actId&&"value" in act?act.value:null;let sel=null;try{sel=act.selectionStart}catch(_){}
@@ -1064,10 +1087,17 @@ function renderDrawer(){
           ${inp(r,"notes","הערות",{area:true,wide:true})}
         </div>
       </fieldset>
+      ${S.canWrite&&S.sync&&S.sync.spreadsheetId?drawerMail(r):""}
       ${S.canWrite?`<div><button class="btn danger small" id="delBtn">מחיקת הרב מהרשימה</button><span id="delConfirm"></span></div>`:""}
     </div>
   </aside>`;
   if(actId){const n=document.getElementById(actId);if(n){if(actVal!=null&&n.type!=="checkbox")n.value=actVal;n.focus();try{if(sel!=null)n.setSelectionRange(sel,sel)}catch(_){}}}
+  const mt=$("#d-mtype");if(mt)mt.onchange=e=>{DM.type=e.target.value};
+  const mn=$("#d-mnote");if(mn)mn.oninput=e=>{DM.note=e.target.value};
+  const ms=$("#d-msend");if(ms)ms.onclick=async()=>{if(DM.busy)return;DM.busy=true;renderDrawer();
+    try{const n=await queueTo([r],DM.type,DM.note);DM.busy=false;if(n){DM.note="";toast("המייל נכנס לתור ויישלח מ-85@taharat.org תוך כמה דקות")}}
+    catch(e){DM.busy=false;toast(MCP_ERR[e&&e.code]||"ההכנסה לתור נכשלה. נסו שוב.")}
+    if(S.open===r.id)renderDrawer()};
   const del=$("#delBtn");if(del)del.onclick=()=>{$("#delConfirm").innerHTML=` <button class="btn small danger" id="delYes">כן, למחוק</button> <button class="btn small" id="delNo">ביטול</button>`;
     $("#delYes").onclick=async()=>{try{await db.collection("rabbis").doc(r.id).update({deleted:true,deletedAt:Date.now(),updatedAt:Date.now(),updatedBy:S.uid||""});closeDrawer();toast("נמחק מהרשימה (אפשר להחזיר בכפתור \"נמחקו\" למעלה)")}catch(err){writeFail(err)}};$("#delNo").onclick=()=>$("#delConfirm").innerHTML=""};
 }

@@ -195,7 +195,8 @@ function listView(mineN){var rows=filtered(),all=R().length;
  '<div class="row" style="margin-bottom:8px"><span class="muted">'+rows.length+' רבנים</span><span><button class="btn small" id="addBtn"'+(ADDING?" disabled":"")+'>'+(ADDING?"מוסיף…":"+ הוספת רב")+'</button>'+(D.canMail?' <button class="btn small" id="mailBtn">✉ שליחת מייל</button>':"")+'</span></div>'+expRow(ex.rows.length,"רבנים",ex.picked);
  if(MAIL){var withMail=rows.filter(function(r){return /@/.test(r.email||"")});
   h+='<div class="card" style="border:2px solid var(--accent)"><b>שליחת מייל מ-85@taharat.org</b><p class="muted" style="margin:4px 0 8px">יישלח לרבנים שמוצגים עכשיו לפי הסינון. מי שאין לו כתובת מייל – לא יישלח.</p>'+
-  '<select id="mt"><option>הזמנה</option><option'+(MAIL.type==="תזכורת"?" selected":"")+'>תזכורת</option></select>'+
+  '<select id="mt">'+mtOpts(MAIL.type)+'</select>'+
+  '<label class="f" style="margin-top:8px">תוספת אישית למייל (לא חובה)<textarea id="mnote" maxlength="2000" placeholder="כמה מילים שיופיעו במייל">'+esc(MAIL.note||"")+'</textarea></label>'+
   '<p style="margin:8px 0"><b>'+withMail.length+'</b> נמענים עם מייל</p><div class="row"><button class="btn primary" id="mailGo" '+(withMail.length&&!MAIL.busy?"":"disabled")+'>'+(MAIL.busy?"שולח…":"שליחה ל-"+withMail.length)+'</button><button class="btn" id="mailNo">ביטול</button></div></div>'}
  h+=rows.slice(0,LIMIT).map(function(r){return itemHtml(r,"",true)}).join("")||'<div class="empty">אין רבנים לפי הסינון</div>';
  if(rows.length>LIMIT)h+='<p style="text-align:center"><button class="btn" id="more">הצגת עוד ('+(rows.length-LIMIT)+')</button></p>';
@@ -234,9 +235,9 @@ function wire(){
  var mo=$("#more");if(mo)mo.onclick=function(){LIMIT+=100;render()};
  var ab=$("#addBtn");if(ab)ab.onclick=addRabbi;
  var mb=$("#mailBtn");if(mb)mb.onclick=function(){if(MAIL){back();return}mark();MAIL={type:"הזמנה"};render();nav()};
- var mn=$("#mailNo");if(mn)mn.onclick=function(){back()};var mt=$("#mt");if(mt)mt.onchange=function(){MAIL.type=this.value};
+ var mn=$("#mailNo");if(mn)mn.onclick=function(){back()};var mt=$("#mt");if(mt)mt.onchange=function(){MAIL.type=this.value};var mo=$("#mnote");if(mo)mo.oninput=function(){MAIL.note=this.value};
  var mg=$("#mailGo");if(mg)mg.onclick=function(){var ids=filtered().filter(function(r){return /@/.test(r.email||"")}).map(function(r){return r.id});MAIL.busy=true;render();
-  api("sendMail",[T,ids,MAIL.type]).then(function(x){if(x.expired){expired();return}toast(x.ok?x.count+" מיילים נכנסו לתור ויישלחו תוך כמה דקות":(x.msg||"השליחה נכשלה"));MAIL=null;render()}).catch(function(){toast("אין חיבור");MAIL.busy=false;render()})}}
+  api("sendMail",[T,ids,MAIL.type,MAIL.note||""]).then(function(x){if(x.expired){expired();return}toast(x.ok?x.count+" מיילים נכנסו לתור ויישלחו תוך כמה דקות":(x.msg||"השליחה נכשלה"));MAIL=null;render()}).catch(function(){toast("אין חיבור");MAIL.busy=false;render()})}}
 
 /* ---------- ייצוא לאקסל / PDF ----------
    כל מסך מגדיר ב-EXP מה מיוצא ממנו. ברשימת הרבנים: אם סומנו שורות – מייצאים את המסומנות;
@@ -298,6 +299,13 @@ function addRabbi(){if(ADDING||!D)return;var m=listMap(),key=(SEL.length&&listKe
   mark();OPEN=id;render();renderSheet();nav();toast("הרב נוסף – מלאו את הפרטים");
   var f=$('#sheet [data-p="first"]');if(f){f.scrollIntoView({block:"center"});f.focus()}})
  .catch(function(){fail("אין חיבור – לא נוסף")})}
+function mtOpts(sel){var t=(D&&D.mailTypes&&D.mailTypes.length)?D.mailTypes:["הזמנה","תזכורת"];return t.map(function(x){return'<option'+(x===sel?" selected":"")+'>'+esc(x)+'</option>'}).join("")}
+var CM={id:null,type:"הזמנה",note:"",busy:false};
+function cardMail(r){if(!D.canMail)return"";if(CM.id!==r.id)CM={id:r.id,type:"הזמנה",note:"",busy:false};
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(r.email||"").trim()))return'<fieldset><legend>שליחת מייל</legend><div class="muted">אין לרב כתובת מייל. אפשר להוסיף אותה למטה ב"פרטי קשר".</div></fieldset>';
+ return'<fieldset><legend>שליחת מייל</legend><div class="muted" style="margin-bottom:6px">יישלח מ-85@taharat.org אל '+esc(r.email)+'</div><select id="cmType">'+mtOpts(CM.type)+'</select>'+
+ '<label class="f" style="margin-top:8px">תוספת אישית (לא חובה)<textarea id="cmNote" maxlength="2000" placeholder="כמה מילים אישיות לרב">'+esc(CM.note)+'</textarea></label>'+
+ '<div style="margin-top:8px"><button class="btn primary small" id="cmGo"'+(CM.busy?" disabled":"")+'>'+(CM.busy?"שולח…":"✉ שליחת המייל")+'</button></div></fieldset>'}
 function renderSheet(){var r=D&&D.byId[OPEN];if(!r){closeSheet();return}document.body.style.overflow="hidden";
  var h='<div class="sheet"><header><div class="hrow"><div><div class="sub">'+esc(r.list||"")+(r.mine?" · באחריותך":"")+'</div><h1>'+esc(r.name)+'</h1><div class="sub">'+esc([r.area,r.city].filter(Boolean).join(" · "))+'</div></div><button class="hbtn" id="close">סגירה</button></div></header><main>'+
  '<div class="card">'+[r.phone?"טלפון: "+tel(r.phone):"",r.phone2?"טלפון נוסף: "+tel(r.phone2):"",r.contact?"איש קשר: "+esc(r.contact)+" "+tel(r.contactPhone):"",r.email?'מייל: <a class="tel" href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a>':"",r.address?"כתובת: "+esc(r.address):"",r.notes?'<span class="muted">'+esc(r.notes)+'</span>':""].filter(Boolean).join("<br>")+
@@ -316,10 +324,14 @@ function renderSheet(){var r=D&&D.byId[OPEN];if(!r){closeSheet();return}document
  '<div class="grid2">'+inp(r,"city","עיר / מועצה")+inp(r,"area","שכונה / יישוב / תפקיד")+inp(r,"phone","טלפון",{ltr:true,type:"tel"})+inp(r,"phone2","טלפון נוסף",{ltr:true,type:"tel"})+
  inp(r,"contact","איש קשר")+inp(r,"contactPhone","טלפון איש קשר",{ltr:true,type:"tel"})+inp(r,"email","מייל",{ltr:true,type:"email"})+inp(r,"address","כתובת")+'</div>'+
  '<label class="f" style="margin-top:8px">הערות<textarea data-p="notes">'+esc(r.notes||"")+'</textarea></label></fieldset>'+
+ cardMail(r)+
  '<div class="delzone" id="delZone"><button class="btn small danger" id="delBtn">מחיקת הרב מהרשימה</button></div>'+
  '</main></div>';
  var y=$("#sheet .sheet")?$("#sheet .sheet").scrollTop:0;$("#sheet").innerHTML=h;$("#sheet .sheet").scrollTop=y;
  $("#close").onclick=back;
+ var ct=$("#cmType");if(ct){ct.onchange=function(){CM.type=this.value};$("#cmNote").oninput=function(){CM.note=this.value};
+  $("#cmGo").onclick=function(){CM.busy=true;renderSheet();api("sendMail",[T,[r.id],CM.type,CM.note]).then(function(x){if(x.expired){expired();return}
+   CM.busy=false;if(x.ok){CM.note="";toast("המייל נכנס לתור ויישלח תוך כמה דקות")}else toast(x.msg||"השליחה נכשלה");renderSheet()}).catch(function(){CM.busy=false;toast("אין חיבור – לא נשלח");renderSheet()})}}
  $("#delBtn").onclick=function(){$("#delZone").innerHTML='<div style="margin-bottom:8px"><b>למחוק את '+esc(r.name)+' מהרשימה?</b><div class="muted">הוא יוסר אצל כל הצוות. המנהל יוכל להחזיר אותו מהמחשב.</div></div><button class="btn small danger" id="delYes">כן, למחוק</button> <button class="btn small" id="delNo">ביטול</button>';
   $("#delNo").onclick=function(){renderSheet()};
   $("#delYes").onclick=function(){var id=r.id;this.disabled=true;api("saveField",[T,id,"deleted",true]).then(function(x){if(x.expired){expired();return}
