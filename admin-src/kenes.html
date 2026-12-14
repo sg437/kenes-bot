@@ -318,6 +318,7 @@ function filtered(){
   return S.rows.filter(r=>{
     if(S.sel.size&&!S.sel.has(r.list))return false;
     if(S.owner){if(S.owner==="__none"){if(r.owner)return false}else if(r.owner!==S.owner)return false}
+    if(S.by){if(S.by==="__none"){if(r.touched&&Object.keys(r.touched).length)return false}else if(!(r.touched&&r.touched[S.by]))return false}
     if(S.city&&r.city!==S.city)return false;
     if(S.status){if(S.status==="pending"){if(!(r.rsvp==="invited"||r.rsvp==="maybe"))return false}else if((r.rsvp||"none")!==S.status)return false}
     /* החיפוש המשותף (search.js) – אותן תוצאות כמו באפליקציית הצוות. בלי הקובץ: החיפוש הקודם */
@@ -340,12 +341,14 @@ function renderList(){
   const ex=chosen(rows);
   EXP=()=>{const x=chosen(filtered()),stL={none:"טרם הוזמנו",pending:"ממתינים לתשובה",yes:"אישרו",no:"לא מגיעים"};
     return{name:"רשימת הרבנים"+(S.sel.size&&!x.picked?" – "+selName():""),cols:LIST_COLS,rows:x.rows,full:FULL_COLS,
-      note:x.picked?"שורות שסומנו":[stL[S.status],S.city,S.owner?(S.owner==="__none"?"ללא אחראי":"אחראי: "+S.owner):"",S.q.trim()?"חיפוש: "+S.q.trim():""].filter(Boolean).join(" · ")}};
+      note:x.picked?"שורות שסומנו":[stL[S.status],S.city,S.owner?(S.owner==="__none"?"ללא אחראי":"אחראי: "+S.owner):"",S.by?(S.by==="__none"?"לא עודכנו":"עודכן ע״י "+S.by):"",S.q.trim()?"חיפוש: "+S.q.trim():""].filter(Boolean).join(" · ")}};
   const listOpts=Object.entries(S.lists).map(([k,t])=>`<option value="${esc(k)}"${S.list===k?" selected":""}>${esc(t)}</option>`).join("");
   $("#view").innerHTML=removedBanner()+deletedBanner()+mailPanel(rows)+`
   <div class="filters">
     <input type="search" class="inp" id="q" placeholder="חיפוש לפי שם, עיר, טלפון, הערות…" value="${esc(S.q)}">
     ${S.staff.length?`<select class="inp" id="fOwner" aria-label="אחראי"><option value="">כל האחראים</option>${S.staff.map(n=>`<option${S.owner===n?" selected":""}>${esc(n)}</option>`).join("")}<option value="__none"${S.owner==="__none"?" selected":""}>ללא אחראי</option></select>`:""}
+    ${(()=>{const ns=[...new Set(R().flatMap(r=>Object.keys(r.touched||{})))].sort((a,b)=>a.localeCompare(b,"he"));if(S.by&&S.by!=="__none"&&!ns.includes(S.by))ns.push(S.by);
+      return ns.length?`<select class="inp" id="fBy" aria-label="עודכן ע״י"><option value="">כל מי שעדכן</option>${ns.map(n=>`<option value="${esc(n)}"${S.by===n?" selected":""}>עודכן ע״י ${esc(n)}</option>`).join("")}<option value="__none"${S.by==="__none"?" selected":""}>לא עודכן ע״י אף אחד</option></select>`:""})()}
     <select class="inp" id="fCity" aria-label="עיר"><option value="">כל הערים / המועצות</option>${cities.map(c=>`<option${S.city===c?" selected":""}>${esc(c)}</option>`).join("")}</select>
     <button class="btn" id="addBtn" ${S.canWrite?"":"hidden"}>+ הוספת רב</button>
     ${expBtns(ex.rows.length,"רבנים",ex.picked)}
@@ -371,6 +374,7 @@ function renderList(){
   </div>`;
   const q=$("#q");q.addEventListener("input",()=>{S.q=q.value;S.limit=150;const pos=q.selectionStart;renderList();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)});
   const fo=$("#fOwner");if(fo)fo.onchange=e=>{S.owner=e.target.value;S.limit=150;renderList()};
+  const fb=$("#fBy");if(fb)fb.onchange=e=>{S.by=e.target.value;S.limit=150;renderList()};
   const bo=$("#bulkOwner");if(bo)bo.onchange=e=>{S.bulk=e.target.value?{owner:e.target.value}:null;renderList()};
   const bn=$("#bulkNo");if(bn)bn.onclick=()=>{S.bulk=null;renderList()};
   const bg=$("#bulkGo");if(bg)bg.onclick=async()=>{const o=S.bulk.owner==="__clear"?"":S.bulk.owner;S.bulk.busy=true;renderList();
@@ -722,15 +726,22 @@ async function importTeamUpdates(mcp,sid,out){
     if(CONTACT.includes(x.path)){pt.ed=pt.ed||{...(cur.ed||{})};pt.ed[x.path]=x.ts}
     pt.updatedBy=x.who;patches.set(x.id,e);
   }
+  // מי עדכן כל רב – לפי כל היומן (גם עדכונים ישנים), כדי שאפשר יהיה לסנן לפי מי שעדכן
+  const tch=new Map();
+  for(const row of v.slice(1)){const id=String(row[1]||""),ts=+row[5]||0,who=String(row[4]||"").replace(/^צוות:\s*/,"").trim();
+    if(!/^r\d+$/.test(id)||!who||!ts)continue;const m=tch.get(id)||{};if(!(m[who]>=ts))m[who]=ts;tch.set(id,m)}
+  for(const [id,m] of tch){const cur=S.byId.get(id);if(!cur)continue;const e=patches.get(id),base={...((cur&&cur.touched)||{}),...((e&&e.pt.touched)||{})};
+    let ch=false;for(const [n,t] of Object.entries(m))if(!(base[n]>=t)){base[n]=t;ch=true}
+    if(e)e.pt.touched=base;else if(ch)patches.set(id,{pt:{touched:base},first:0,only:true})}
   // תקלה ברשומה אחת לא עוצרת את השאר. רשומה שכבר לא קיימת – מדלגים. תקלה אחרת – ניסיון נוסף, ואם נכשל עוצרים
   // ושומרים את ההתקדמות עד אליה, כך שהסנכרון הבא ממשיך מאותה נקודה ולא מתחיל הכול מחדש.
   let stop=0,err=null;
-  for(const [id,e] of patches){const pt=e.pt;pt.updatedAt=Date.now();
+  for(const [id,e] of patches){const pt=e.pt;if(!e.only)pt.updatedAt=Date.now();
     try{await db.collection("rabbis").doc(id).update(pt)}
     catch(e1){if(e1&&e1.code==="not_found")continue;
       await new Promise(r=>setTimeout(r,1200));
       try{await db.collection("rabbis").doc(id).update(pt)}catch(e2){if(e2&&e2.code==="not_found")continue;stop=e.first;err=e2;err.docId=id;break}}
-    out.team=(out.team||0)+1}
+    if(!e.only)out.team=(out.team||0)+1}
   const upto=stop?Math.max(last,stop-1):max;
   /* S.sync מגיע מהמאגר כאובייקט נעול – אסור לכתוב עליו. ההתקדמות נשמרת ב-TEAM_TS ונכתבת למאגר בסוף הסנכרון */
   if(upto>last){TEAM_TS=upto;out.teamTs=upto}
@@ -1043,7 +1054,8 @@ function renderDrawer(){
       <fieldset><legend>אישור הגעה</legend>
         ${seg(r,"rsvp",RSVP,true)}
         ${r.teamNote?`<div class="notice" style="margin-top:8px;background:var(--accent-soft);color:var(--ink)">הערת צוות: ${esc(r.teamNote)}</div>`:""}
-        ${/^צוות/.test(r.updatedBy||"")?`<div class="muted" style="margin-top:4px">עודכן לאחרונה ע״י ${esc(String(r.updatedBy).replace(/^צוות:\s*/,""))}</div>`:""}
+        ${editors(r).length?`<div class="muted" style="margin-top:4px">עודכן ע״י ${editors(r).map(([n,t],i)=>esc(n)+(i===0?` (לאחרונה, ${new Date(t).toLocaleDateString("he-IL",{day:"numeric",month:"numeric"})})`:"")).join(" · ")}</div>`
+          :/^צוות/.test(r.updatedBy||"")?`<div class="muted" style="margin-top:4px">עודכן לאחרונה ע״י ${esc(String(r.updatedBy).replace(/^צוות:\s*/,""))}</div>`:""}
         ${r.mailLast?`<div class="muted" style="margin-top:6px">✉ ${esc(r.mailLast.type)} נשלחה ${esc(fmtTs(r.mailLast.at))}</div>`:""}
         ${r.mailReply?`<div class="muted" style="margin-top:4px">${/^צוות/.test(r.mailReply.src||"")?"עדכון מ"+esc(r.mailReply.src):"תשובה "+(r.mailReply.src==="כפתור"?"בכפתור":"במייל")} (${esc(fmtTs(r.mailReply.at))}): <b>${esc({yes:"מגיע",no:"לא מגיע",maybe:"אולי",unclear:"לא ברור",note:"הערה"}[r.mailReply.ans]||"")}</b>${r.mailReply.text?` – ${esc(r.mailReply.text)}`:""}</div>`:""}
         <div class="grid2" style="margin-top:10px">${inp(r,"guests","מספר מלווים",{type:"number",num:true})}
@@ -1124,9 +1136,14 @@ function writeFail(err){
   if(c==="invalid_argument"&&S.canWrite===null){S.canWrite=false;render()}
   toast(c==="quota_exceeded"?"המאגר מלא – לא ניתן להוסיף":c==="invalid_argument"?"אין לך הרשאה לעדכן":"השמירה נכשלה, נסו שוב");
 }
+/* מי מעדכן: בטלפון – השם שנכנס איתו; במחשב – המנהל הראשי מלשונית "צוות" */
+function meName(){if(window.KENES_PWA)return window.KENES_NAME||"מנהל";const c=(S.staffRows||[]).find(x=>x.chief);return c?c.name:"מנהל ראשי"}
+function editors(r){return Object.entries((r&&r.touched)||{}).sort((a,b)=>b[1]-a[1])}
 async function save(id,patch,quiet){
   if(!db){toast("אין חיבור למאגר");return}
   patch.updatedAt=Date.now(); if(S.uid)patch.updatedBy=S.uid;
+  /* בטלפון מי שעדכן נרשם ביומן "עדכוני צוות" בשרת, ונקלט משם */
+  if(!window.KENES_PWA){const cur=S.byId.get(id),me=meName();patch.touched={...((cur&&cur.touched)||{}),[me]:patch.updatedAt}}
   if(CONTACT.some(f=>f in patch)){const cur=S.byId.get(id);patch.ed={...((cur&&cur.ed)||{})};for(const f of CONTACT)if(f in patch)patch.ed[f]=patch.updatedAt}
   try{await db.collection("rabbis").doc(id).update(patch)}
   catch(err){ if(err&&err.code==="unavailable"){await new Promise(r=>setTimeout(r,600+Math.random()*800));try{await db.collection("rabbis").doc(id).update(patch);return}catch(e2){err=e2}} writeFail(err);}
@@ -1155,7 +1172,7 @@ const remTxt=r=>{const st=remState(r),d=r.reminder&&r.reminder.date;if(!st)retur
 const LIST_COLS=[["שם הרב",r=>r.name],["עיר / אזור",r=>where(r)],["רשימה",r=>S.lists[r.list]||r.list],["טלפון",r=>r.phone||r.contactPhone||""],["אישור הגעה",r=>RSVP[r.rsvp||"none"]],["אחראי",r=>r.owner||""],["רכב",transTxt],["חניה",parkTxt],["תזכורת",remTxt],["הערות",r=>r.notes||""]];
 const GRP_COLS=[["שם הרב",x=>x.r.name],["עיר / אזור",x=>where(x.r)],["טלפון",x=>x.r.phone||""],["מצב",x=>x.g]];
 /* גיליון שני בקובץ האקסל של רשימת הרבנים: כל הפרטים (כמו בייצוא הקודם) */
-const FULL_COLS=[["רשימה",r=>S.lists[r.list]||r.list],["שם",r=>r.name],["עיר / מועצה",r=>r.city],["שכונה / יישוב",r=>r.area],["טלפון",r=>r.phone],["טלפון נוסף",r=>r.phone2],["איש קשר",r=>r.contact],["טלפון איש קשר",r=>r.contactPhone],["מייל",r=>r.email],
+const FULL_COLS=[["רשימה",r=>S.lists[r.list]||r.list],["עודכן ע״י",r=>editors(r).map(x=>x[0]).join(", ")],["שם",r=>r.name],["עיר / מועצה",r=>r.city],["שכונה / יישוב",r=>r.area],["טלפון",r=>r.phone],["טלפון נוסף",r=>r.phone2],["איש קשר",r=>r.contact],["טלפון איש קשר",r=>r.contactPhone],["מייל",r=>r.email],
     ["אישור הגעה",r=>RSVP[r.rsvp||"none"]],["מלווים",r=>r.guests||0],["אופן הגעה",r=>MODE[r.transport&&r.transport.mode||""]],["נהג",r=>r.transport&&r.transport.driver],["טלפון נהג",r=>r.transport&&r.transport.driverPhone],["כתובת איסוף",r=>r.transport&&r.transport.pickup],["עלות",r=>r.transport&&r.transport.cost],["שולם",r=>r.transport&&r.transport.paid?"כן":""],
     ["צריך חניה",r=>needsPark(r)?"כן":""],["מספר חניה",r=>r.parking&&r.parking.spot],["אזור חניה",r=>r.parking&&r.parking.zone],["מספר רכב",r=>r.parking&&r.parking.plate],["תזכורת",r=>r.reminder&&r.reminder.date],["מה לעשות",r=>r.reminder&&r.reminder.note],["הערות",r=>r.notes]];
 function expBtns(n,unit,picked){
@@ -1206,6 +1223,7 @@ render();
   try{ user=await claude.use("user"); if(user){S.uid=await user.id(); const c=await user.can("data.write"); S.canWrite=c===null?null:c; S.isOwner=!!(await user.isOwner());} }catch(_){}
   db=await claude.use("db");
   if(!db){setSync("err","אין חיבור למאגר");S.loaded=true;render();return}
+  if(!window.KENES_PWA&&S.isOwner&&S.staffRows===undefined){S.staffRows=null;loadStaffRows()}
   const timer=setTimeout(()=>setSync("err","לא ניתן להגיע לנתונים כרגע"),10000);
   db.collection("rabbis").onSnapshot(snap=>{
     if(!snap.metadata.fromCache){clearTimeout(timer);setSync("live","מעודכן בזמן אמת")}

@@ -19,7 +19,7 @@ window.KENES_PWA = true;
     return r.listName || "";
   }
   function ingest(d) {
-    D = d; window.KENES_CHIEF = !!d.chief;
+    D = d; window.KENES_CHIEF = !!d.chief; window.KENES_NAME = d.name || "";
     var pend = {}; pending.forEach(function (p) { pend[p[0]] = true; });
     var nr = {}, no = [];
     d.rows.forEach(function (r) {
