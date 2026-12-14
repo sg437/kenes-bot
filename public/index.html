@@ -53,6 +53,8 @@ button{cursor:pointer}
 select.rsel{appearance:none;-webkit-appearance:none;border:1px solid transparent;border-radius:99px;padding:5px 26px 5px 12px;font:inherit;font-size:14px;font-weight:bold;background:var(--surface2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E") no-repeat left 10px center;color:var(--muted);cursor:pointer;max-width:55%}
 select.rsel.yes{background-color:var(--okb);color:var(--ok);border-color:var(--ok)}select.rsel.no{background-color:var(--badb);color:var(--bad);border-color:var(--bad)}select.rsel.maybe,select.rsel.invited{background-color:var(--warnb);color:var(--warn);border-color:var(--warn)}
 .delzone{margin:18px 0 8px;padding-top:14px;border-top:1px dashed var(--line)}.btn.danger,.hbtn.danger{background:var(--badb);color:var(--bad);border:1px solid var(--bad)}
+button.own{border:1.5px dashed var(--accent);background:transparent;color:var(--accent);border-radius:99px;padding:3px 12px;font:inherit;font-size:13px;font-weight:bold;cursor:pointer}
+button.own.on{border-style:solid;background:var(--accent);color:#fff}
 .pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:bold;background:var(--surface2);color:var(--muted);white-space:nowrap}
 .pill.yes,.pill.ok{background:var(--okb);color:var(--ok)}.pill.no,.pill.bad{background:var(--badb);color:var(--bad)}.pill.maybe,.pill.invited,.pill.warn{background:var(--warnb);color:var(--warn)}.pill.acc{background:var(--accent-soft);color:var(--accent)}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
@@ -183,7 +185,12 @@ function itemHtml(r,extra,pick){var rs=r.rsvp||"none",st=remSt(r),m=g(r,"transpo
  '<div class="badges">'+(m?'<span class="pill '+(m==="need"?"warn":m==="arranged"?"ok":"acc")+'">'+MODE[m]+'</span>':"")+
  (g(r,"parking.need")?'<span class="pill '+(g(r,"parking.spot")?"ok":"warn")+'">'+(g(r,"parking.spot")?"חניה "+esc(g(r,"parking.spot")):"צריך חניה")+'</span>':"")+
  (st?'<span class="pill '+(st==="late"?"bad":st==="today"?"warn":"acc")+'">תזכורת '+fmtD(r.reminder.date)+'</span>':"")+
- (r.mine?'<span class="pill acc">שלי</span>':"")+(extra||"")+'</div></div>'}
+ ownBtn(r)+(extra||"")+'</div></div>'}
+/* סימון שיוך ישירות מהרשימה: "לשייך אליי" / "משויך אליי" */
+function ownBtn(r){var o=ownerOf(r);
+ if(o===D.name)return'<button class="own on" data-take="'+esc(r.id)+'" data-v="">✓ משויך אליי</button>';
+ if(!o)return'<button class="own" data-take="'+esc(r.id)+'" data-v="'+esc(D.name)+'">✋ לשייך אליי</button>';
+ return'<span class="pill">משויך ל'+esc(o)+'</span>'}
 function listView(mineN){var rows=filtered(),all=R().length;
  Object.keys(PICK).forEach(function(id){if(!D.byId[id])delete PICK[id]});
  var ex=KenesExport.chooseRows(rows,D.rows,PICK);
@@ -231,6 +238,8 @@ function wire(){
  var pc=$("#pickClear");if(pc)pc.onclick=function(){PICK={};render()};
  document.querySelectorAll("[data-sel]").forEach(function(b){b.onclick=function(){var k=b.dataset.sel;if(!k)SEL=[];else{var i=SEL.indexOf(k);i>=0?SEL.splice(i,1):SEL.push(k)}saveSel();LIMIT=60;render()}});var fs=$("#fs");if(fs)fs.onchange=function(){mark();F.st=this.value;LIMIT=60;render();nav()};
  var q=$("#q");if(q)q.oninput=function(){F.q=this.value;var p=this.selectionStart;render();var n=$("#q");n.focus();n.setSelectionRange(p,p)};
+ document.querySelectorAll("[data-take]").forEach(function(b){b.onclick=function(e){e.stopPropagation();var r=D.byId[b.dataset.take];if(!r)return;
+  if(!b.dataset.v&&!confirm("לבטל את השיוך של "+r.name+" אלייך?"))return;if(r.owner==null)r.owner=ownerOf(r);save(r.id,"owner",b.dataset.v)}});
  document.querySelectorAll("select[data-rsvp]").forEach(function(x){x.onclick=function(e){e.stopPropagation()};x.onchange=function(){save(x.dataset.rsvp,"rsvp",x.value)}});
  var mo=$("#more");if(mo)mo.onclick=function(){LIMIT+=100;render()};
  var ab=$("#addBtn");if(ab)ab.onclick=addRabbi;

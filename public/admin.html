@@ -362,8 +362,6 @@ function renderList(){
   <div class="filters">
     <input type="search" class="inp" id="q" placeholder="חיפוש לפי שם, עיר, טלפון, הערות…" value="${esc(S.q)}">
     ${S.staff.length?`<select class="inp" id="fOwner" aria-label="אחראי"><option value="">כל האחראים</option>${S.staff.map(n=>`<option${S.owner===n?" selected":""}>${esc(n)}</option>`).join("")}<option value="__none"${S.owner==="__none"?" selected":""}>ללא אחראי</option></select>`:""}
-    ${(()=>{const ns=[...new Set(R().flatMap(r=>Object.keys(r.touched||{})))].sort((a,b)=>a.localeCompare(b,"he"));if(S.by&&S.by!=="__none"&&!ns.includes(S.by))ns.push(S.by);
-      return ns.length?`<select class="inp" id="fBy" aria-label="עודכן ע״י"><option value="">כל מי שעדכן</option>${ns.map(n=>`<option value="${esc(n)}"${S.by===n?" selected":""}>עודכן ע״י ${esc(n)}</option>`).join("")}<option value="__none"${S.by==="__none"?" selected":""}>לא עודכן ע״י אף אחד</option></select>`:""})()}
     <select class="inp" id="fCity" aria-label="עיר"><option value="">כל הערים / המועצות</option>${cities.map(c=>`<option${S.city===c?" selected":""}>${esc(c)}</option>`).join("")}</select>
     <button class="btn" id="addBtn" ${S.canWrite?"":"hidden"}>+ הוספת רב</button>
     ${expBtns(ex.rows.length,"רבנים",ex.picked)}
@@ -1069,7 +1067,7 @@ function renderDrawer(){
       <fieldset><legend>אישור הגעה</legend>
         ${seg(r,"rsvp",RSVP,true)}
         ${r.teamNote?`<div class="notice" style="margin-top:8px;background:var(--accent-soft);color:var(--ink)">הערת צוות: ${esc(r.teamNote)}</div>`:""}
-        ${editors(r).length?`<div class="muted" style="margin-top:4px">עודכן ע״י ${editors(r).map(([n,t],i)=>esc(n)+(i===0?` (לאחרונה, ${new Date(t).toLocaleDateString("he-IL",{day:"numeric",month:"numeric"})})`:"")).join(" · ")}</div>`
+        ${editors(r).length?`<div class="muted" style="margin-top:4px">עודכן לאחרונה ע״י ${esc(editors(r)[0][0])}</div>`
           :/^צוות/.test(r.updatedBy||"")?`<div class="muted" style="margin-top:4px">עודכן לאחרונה ע״י ${esc(String(r.updatedBy).replace(/^צוות:\s*/,""))}</div>`:""}
         ${r.mailLast?`<div class="muted" style="margin-top:6px">✉ ${esc(r.mailLast.type)} נשלחה ${esc(fmtTs(r.mailLast.at))}</div>`:""}
         ${r.mailReply?`<div class="muted" style="margin-top:4px">${/^צוות/.test(r.mailReply.src||"")?"עדכון מ"+esc(r.mailReply.src):"תשובה "+(r.mailReply.src==="כפתור"?"בכפתור":"במייל")} (${esc(fmtTs(r.mailReply.at))}): <b>${esc({yes:"מגיע",no:"לא מגיע",maybe:"אולי",unclear:"לא ברור",note:"הערה"}[r.mailReply.ans]||"")}</b>${r.mailReply.text?` – ${esc(r.mailReply.text)}`:""}</div>`:""}
@@ -1187,7 +1185,7 @@ const remTxt=r=>{const st=remState(r),d=r.reminder&&r.reminder.date;if(!st)retur
 const LIST_COLS=[["שם הרב",r=>r.name],["עיר / אזור",r=>where(r)],["רשימה",r=>S.lists[r.list]||r.list],["טלפון",r=>r.phone||r.contactPhone||""],["אישור הגעה",r=>RSVP[r.rsvp||"none"]],["אחראי",r=>r.owner||""],["רכב",transTxt],["חניה",parkTxt],["תזכורת",remTxt],["הערות",r=>r.notes||""]];
 const GRP_COLS=[["שם הרב",x=>x.r.name],["עיר / אזור",x=>where(x.r)],["טלפון",x=>x.r.phone||""],["מצב",x=>x.g]];
 /* גיליון שני בקובץ האקסל של רשימת הרבנים: כל הפרטים (כמו בייצוא הקודם) */
-const FULL_COLS=[["רשימה",r=>S.lists[r.list]||r.list],["עודכן ע״י",r=>editors(r).map(x=>x[0]).join(", ")],["שם",r=>r.name],["עיר / מועצה",r=>r.city],["שכונה / יישוב",r=>r.area],["טלפון",r=>r.phone],["טלפון נוסף",r=>r.phone2],["איש קשר",r=>r.contact],["טלפון איש קשר",r=>r.contactPhone],["מייל",r=>r.email],
+const FULL_COLS=[["רשימה",r=>S.lists[r.list]||r.list],["שם",r=>r.name],["עיר / מועצה",r=>r.city],["שכונה / יישוב",r=>r.area],["טלפון",r=>r.phone],["טלפון נוסף",r=>r.phone2],["איש קשר",r=>r.contact],["טלפון איש קשר",r=>r.contactPhone],["מייל",r=>r.email],
     ["אישור הגעה",r=>RSVP[r.rsvp||"none"]],["מלווים",r=>r.guests||0],["אופן הגעה",r=>MODE[r.transport&&r.transport.mode||""]],["נהג",r=>r.transport&&r.transport.driver],["טלפון נהג",r=>r.transport&&r.transport.driverPhone],["כתובת איסוף",r=>r.transport&&r.transport.pickup],["עלות",r=>r.transport&&r.transport.cost],["שולם",r=>r.transport&&r.transport.paid?"כן":""],
     ["צריך חניה",r=>needsPark(r)?"כן":""],["מספר חניה",r=>r.parking&&r.parking.spot],["אזור חניה",r=>r.parking&&r.parking.zone],["מספר רכב",r=>r.parking&&r.parking.plate],["תזכורת",r=>r.reminder&&r.reminder.date],["מה לעשות",r=>r.reminder&&r.reminder.note],["הערות",r=>r.notes]];
 function expBtns(n,unit,picked){
