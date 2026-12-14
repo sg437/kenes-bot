@@ -464,7 +464,7 @@ function renderParking(){
 $("#view").addEventListener("click",e=>{const p=e.target.closest("[data-pneed]");if(p){save(p.dataset.pneed,{parking:{need:true}});toast("סומן: צריך חניה")}},true);
 
 /* ---------- staff admin (owner only; writes to the "צוות" tab) ---------- */
-const ST={name:"",phone:"",email:"",busy:false,del:null};
+const ST={name:"",phone:"",email:"",busy:false,del:null,edit:null};
 function staffAdmin(){
   if(S.staffRows===undefined){S.staffRows=null;loadStaffRows()}
   const rows=S.staffRows||[];
@@ -473,12 +473,14 @@ function staffAdmin(){
     <p class="muted" style="margin:0">אנשי הצוות נכנסים לעמוד הצוות עם מספר הטלפון שלהם ומקבלים קוד בוואטסאפ. הרשימה נשמרת בלשונית "צוות" בקובץ. <b>מנהל</b> – בכניסה לאפליקציה בטלפון נפתח לו מסך הניהול המלא, כמו כאן.</p>
     ${S.staffErr?`<div class="notice">${esc(S.staffErr)} <button class="btn small" id="stRetry">נסו שוב</button></div>`:""}
     ${S.staffRows===null&&!S.staffErr?`<div class="muted">טוען את רשימת הצוות…</div>`:`<div class="tablebox"><table style="min-width:560px"><thead><tr><th>שם</th><th>טלפון</th><th>מייל</th><th>מצב</th><th>שליחת מיילים</th><th>מנהל</th><th></th></tr></thead><tbody>
-      ${rows.map(r=>`<tr style="cursor:default"><td class="nm">${esc(r.name)}</td><td dir="ltr" style="text-align:right">${esc(r.phone)}</td><td dir="ltr" style="text-align:right">${esc(r.email)}</td>
+      ${rows.map(r=>`<tr style="cursor:default"><td class="nm">${esc(r.name)}</td>${ST.edit&&ST.edit.row===r.row?`<td data-l="טלפון"><input class="inp" id="ste-phone" dir="ltr" value="${esc(ST.edit.phone)}" style="width:100%;min-width:120px"></td><td data-l="מייל"><input class="inp" id="ste-email" dir="ltr" type="email" value="${esc(ST.edit.email)}" placeholder="name@example.com" style="width:100%;min-width:160px"></td>`
+          :`<td dir="ltr" style="text-align:right">${esc(r.phone)}</td><td dir="ltr" style="text-align:right">${esc(r.email)}</td>`}
         <td>${r.active?`<span class="pill ok">פעיל</span>`:`<span class="pill">מושבת</span>`}</td>
         <td data-l="שליחת מיילים"><label class="ck" style="font-weight:600"><input type="checkbox" data-stmail="${r.row}" ${r.mail?"checked":""} ${ST.busy?"disabled":""}> ${r.mail?"מורשה":"לא"}</label></td>
         <td data-l="מנהל">${r.chief?`<span class="pill acc">מנהל ראשי</span>`:`<label class="ck" style="font-weight:600"><input type="checkbox" data-stadmin="${r.row}" ${r.admin?"checked":""} ${ST.busy||!canSetAdmin()?"disabled":""}> ${r.admin?"מנהל":"לא"}</label>`}</td>
         <td style="white-space:nowrap">${ST.del===r.row?`<span class="muted">למחוק את ${esc(r.name)}?</span> <button class="btn small danger" data-stdel-yes="${r.row}" ${ST.busy?"disabled":""}>כן</button> <button class="btn small" data-stdel-no>לא</button>`
-          :`<button class="btn small" data-sttog="${r.row}" ${ST.busy?"disabled":""}>${r.active?"השבתה":"הפעלה"}</button> <button class="btn small danger" data-stdel="${r.row}" ${ST.busy?"disabled":""}>מחיקה</button>`}</td></tr>`).join("")||`<tr><td colspan="7" class="muted">עדיין אין אנשי צוות</td></tr>`}
+          :ST.edit&&ST.edit.row===r.row?`<button class="btn small primary" data-stedit-save="${r.row}" ${ST.busy?"disabled":""}>${ST.busy?"שומר…":"שמירה"}</button> <button class="btn small" data-stedit-no>ביטול</button>`
+          :`<button class="btn small" data-stedit="${r.row}" ${ST.busy?"disabled":""}>עריכה</button> <button class="btn small" data-sttog="${r.row}" ${ST.busy?"disabled":""}>${r.active?"השבתה":"הפעלה"}</button> <button class="btn small danger" data-stdel="${r.row}" ${ST.busy?"disabled":""}>מחיקה</button>`}</td></tr>`).join("")||`<tr><td colspan="7" class="muted">עדיין אין אנשי צוות</td></tr>`}
     </tbody></table></div>`}
     <div class="setgrid" style="grid-template-columns:1fr 1fr 1fr auto;align-items:end;padding:0;border:0">
       <label class="f">שם<input class="inp" id="st-name" value="${esc(ST.name)}" placeholder="השם שיופיע כאחראי"></label>
@@ -501,7 +503,7 @@ async function loadStaffRows(tries,waits){
 }
 async function staffChanged(){await loadStaffRows();try{const mcp=await claude.use("mcp");if(mcp)await syncStaff(mcp,S.sync.spreadsheetId)}catch(_){}}
 async function staffOp(fn){if(ST.busy)return;ST.busy=true;renderEvent();try{await fn();await staffChanged()}catch(e){toast(MCP_ERR[e&&e.code]||"השמירה בקובץ נכשלה. נסו שוב.")}ST.busy=false;ST.del=null;renderEvent()}
-$("#view").addEventListener("input",e=>{if(e.target.id==="st-name")ST.name=e.target.value;if(e.target.id==="st-phone")ST.phone=e.target.value;if(e.target.id==="st-email")ST.email=e.target.value});
+$("#view").addEventListener("input",e=>{if(e.target.id==="st-name")ST.name=e.target.value;if(e.target.id==="st-phone")ST.phone=e.target.value;if(e.target.id==="st-email")ST.email=e.target.value;if(ST.edit&&e.target.id==="ste-phone")ST.edit.phone=e.target.value;if(ST.edit&&e.target.id==="ste-email")ST.edit.email=e.target.value});
 $("#view").addEventListener("click",e=>{
   if(!S.isOwner)return;
   if(e.target.closest("#st-add")){const name=ST.name.trim(),phone=ST.phone.trim(),email=ST.email.trim();
@@ -514,7 +516,13 @@ $("#view").addEventListener("click",e=>{
     staffOp(async()=>{await sheetCall("update_values",{range:"'צוות'!F"+row,values:[[r.mail?"לא":"כן"]]});toast(r.mail?r.name+" לא יוכל לשלוח מיילים":r.name+" יכול עכשיו לשלוח מיילים")});return}
   const ad=e.target.closest("[data-stadmin]");if(ad){if(!canSetAdmin())return;const row=+ad.dataset.stadmin,r=S.staffRows.find(x=>x.row===row);
     staffOp(async()=>{await sheetCall("update_values",{range:"'צוות'!G1",values:[["מנהל (כן/לא)"]]});await sheetCall("update_values",{range:"'צוות'!G"+row,values:[[r.admin?"":"כן"]]});toast(r.admin?r.name+" כבר לא מנהל":r.name+" הוגדר כמנהל – בכניסה לאפליקציה בטלפון ייפתח לו מסך הניהול המלא")});return}
-  const d=e.target.closest("[data-stdel]");if(d){ST.del=+d.dataset.stdel;renderEvent();return}
+  const ed=e.target.closest("[data-stedit]");if(ed){const r=S.staffRows.find(x=>x.row===+ed.dataset.stedit);ST.edit={row:r.row,phone:r.phone,email:r.email};ST.del=null;renderEvent();return}
+  if(e.target.closest("[data-stedit-no]")){ST.edit=null;renderEvent();return}
+  const es=e.target.closest("[data-stedit-save]");if(es&&ST.edit){const row=ST.edit.row,r=S.staffRows.find(x=>x.row===row),phone=ST.edit.phone.trim(),email=ST.edit.email.trim();
+    if(!/\d{9,}/.test(phone.replace(/\D/g,""))){toast("מספר הטלפון לא תקין");return}
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast("כתובת המייל לא תקינה");return}
+    staffOp(async()=>{await sheetCall("update_values",{range:"'צוות'!B"+row+":C"+row,values:[["'"+phone,email]]});ST.edit=null;toast("הפרטים של "+r.name+" נשמרו")});return}
+  const d=e.target.closest("[data-stdel]");if(d){ST.edit=null;ST.del=+d.dataset.stdel;renderEvent();return}
   if(e.target.closest("[data-stdel-no]")){ST.del=null;renderEvent();return}
   const y=e.target.closest("[data-stdel-yes]");if(y){const row=+y.dataset.stdelYes,r=S.staffRows.find(x=>x.row===row);
     staffOp(async()=>{await sheetCall("update_values",{range:"'צוות'!A"+row+":D"+row,values:[["","","",""]]});await sheetCall("update_values",canSetAdmin()?{range:"'צוות'!F"+row+":G"+row,values:[["",""]]}:{range:"'צוות'!F"+row,values:[[""]]});toast(r.name+" נמחק מהצוות")});return}
