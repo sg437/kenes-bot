@@ -366,17 +366,17 @@ function renderList(){
     <button class="btn" id="addBtn" ${S.canWrite?"":"hidden"}>+ הוספת רב</button>
     ${expBtns(ex.rows.length,"רבנים",ex.picked)}
     <button class="btn" id="mailBtn" ${S.canWrite&&S.sync&&S.sync.spreadsheetId?"":"hidden"}>✉ שליחת מייל</button>
-    ${S.canWrite&&S.staff.length?`<select class="inp" id="bulkOwner" aria-label="שיוך לאחראי"><option value="">שיוך המוצגים לאחראי…</option>${S.staff.map(n=>`<option>${esc(n)}</option>`).join("")}<option value="__clear">ביטול שיוך</option></select>`:""}
+    ${S.canWrite&&S.staff.length?`<select class="inp" id="bulkOwner" aria-label="שיוך לאחראי" ${picked().length?"":"disabled"} title="${picked().length?"":"סמנו רבנים בתיבות שבצד, ואז בחרו למי לשייך אותם"}"><option value="">${picked().length?`שיוך ${picked().length} המסומנים לאחראי…`:"לשיוך: סמנו רבנים בתיבות שבצד"}</option>${S.staff.map(n=>`<option>${esc(n)}</option>`).join("")}<option value="__clear">ביטול שיוך</option></select>`:""}
   </div>
-  ${S.bulk?`<div class="notice" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${S.bulk.owner==="__clear"?`לבטל את השיוך של ${rows.length} רבנים?`:`לשייך ${rows.length} רבנים ל${esc(S.bulk.owner)}?`}</span><button class="btn small primary" id="bulkGo" ${S.bulk.busy?"disabled":""}>${S.bulk.busy?"משייך…":"כן"}</button><button class="btn small" id="bulkNo">ביטול</button></div>`:""}
+  ${S.bulk?`<div class="notice" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${S.bulk.owner==="__clear"?`לבטל את השיוך של ${picked().length} הרבנים המסומנים?`:`לשייך ${picked().length} רבנים מסומנים ל${esc(S.bulk.owner)}?`}</span><button class="btn small primary" id="bulkGo" ${S.bulk.busy?"disabled":""}>${S.bulk.busy?"משייך…":"כן"}</button><button class="btn small" id="bulkNo">ביטול</button></div>`:""}
   <div class="filters chiprow" role="group" aria-label="סטטוס">
     ${[["","הכל"],["none","טרם הוזמנו"],["pending","ממתינים לתשובה"],["yes","אישרו"],["no","לא מגיעים"]].map(([k,t])=>`<button class="fchip" data-st="${k}" aria-pressed="${S.status===k}">${t}</button>`).join("")}
     <span class="muted tnum" style="margin-inline-start:auto">${rows.length} רבנים</span>
   </div>
   <div class="tablebox">${rows.length?`<table>
-    <thead><tr><th>שם הרב</th><th>רשימה</th><th>טלפון</th><th>אישור הגעה</th><th>אחראי</th><th>רכב</th><th>חניה</th><th>תזכורת</th></tr></thead>
+    <thead><tr><th><div class="namecell"><label class="pickbox" title="סימון כל המוצגים"><input type="checkbox" id="pickAll" aria-label="סימון כל המוצגים"${shown.length&&shown.every(r=>S.pick.has(r.id))?" checked":""}></label>שם הרב</div></th><th>רשימה</th><th>טלפון</th><th>אישור הגעה</th><th>אחראי</th><th>רכב</th><th>חניה</th><th>תזכורת</th></tr></thead>
     <tbody>${shown.map(r=>`<tr data-id="${esc(r.id)}">
-      <td><div class="namecell"><label class="pickbox" title="סימון לייצוא"><input type="checkbox" data-pick="${esc(r.id)}" aria-label="סימון ${esc(r.name)} לייצוא"${S.pick.has(r.id)?" checked":""}></label><div><div class="nm">${esc(r.name)}</div><div class="where">${esc(where(r))}</div></div></div></td>
+      <td><div class="namecell"><label class="pickbox" title="סימון לשיוך או לייצוא"><input type="checkbox" data-pick="${esc(r.id)}" aria-label="סימון ${esc(r.name)}"${S.pick.has(r.id)?" checked":""}></label><div><div class="nm">${esc(r.name)}</div><div class="where">${esc(where(r))}</div></div></div></td>
       <td><span class="listtag">${esc(S.lists[r.list]||r.list)}</span></td>
       <td class="tnum" dir="ltr" style="text-align:right">${esc(r.phone||r.contactPhone||"")}</td>
       <td>${rsvpSelect(r)}${r.rsvpSource==="email"?` <span class="pill acc">מייל</span>`:r.rsvpSource==="staff"?` <span class="pill acc">צוות</span>`:""}${r.mailReply&&r.mailReply.ans==="unclear"&&!(r.rsvpAt>r.mailReply.at)?` <span class="pill warn" title="${esc(r.mailReply.text||"")}">תשובה לא ברורה</span>`:""}${r.mailLast&&!r.mailReply?` <span class="pill" title="נשלח ${esc(fmtTs(r.mailLast.at))}">${esc(r.mailLast.type)} נשלחה</span>`:""}</td>
@@ -391,13 +391,14 @@ function renderList(){
   const bo=$("#bulkOwner");if(bo)bo.onchange=e=>{S.bulk=e.target.value?{owner:e.target.value}:null;renderList()};
   const bn=$("#bulkNo");if(bn)bn.onclick=()=>{S.bulk=null;renderList()};
   const bg=$("#bulkGo");if(bg)bg.onclick=async()=>{const o=S.bulk.owner==="__clear"?"":S.bulk.owner;S.bulk.busy=true;renderList();
-    for(const r of rows)if((r.owner||"")!==o)await save(r.id,{owner:o},true);toast(o?`${rows.length} רבנים שויכו ל${o}`:"השיוך בוטל");S.bulk=null;renderList();
+    const sel=picked();for(const r of sel)if((r.owner||"")!==o)await save(r.id,{owner:o},true);toast(o?`${sel.length} רבנים שויכו ל${o}`:"השיוך בוטל");S.bulk=null;S.pick.clear();renderList();
     const m=await claude.use("mcp");if(m&&S.sync&&S.sync.spreadsheetId)setTimeout(()=>exportSnapshot(m,S.sync.spreadsheetId),1500)};
   $("#fCity").onchange=e=>{S.city=e.target.value;S.limit=150;renderList()};
   $("#addBtn").onclick=addRabbi;
   $("#mailBtn").onclick=()=>{S.mail=S.mail?null:{type:"הזמנה"};renderList()};
   const mp=$("#mailPanel");if(mp){$("#mailType").onchange=e=>{S.mail.type=e.target.value};$("#mailNote").oninput=e=>{S.mail.note=e.target.value};$("#mailCancel").onclick=()=>{S.mail=null;renderList()};$("#mailGo").onclick=()=>queueMail(rows)}
   const mb=$("#moreBtn");if(mb)mb.onclick=()=>{S.limit+=300;renderList()};
+  const pa=$("#pickAll");if(pa)pa.onchange=()=>{for(const r of shown)pa.checked?S.pick.add(r.id):S.pick.delete(r.id);renderList()};
 }
 $("#view").addEventListener("click",e=>{
   const st=e.target.closest("[data-st]");if(st){S.status=st.dataset.st;S.limit=150;renderList();return}
@@ -406,6 +407,8 @@ $("#view").addEventListener("click",e=>{
 });
 $("#view").addEventListener("change",e=>{const s=e.target.closest("[data-rsvp]");if(!s)return;
   const v=s.value;save(s.dataset.rsvp,{rsvp:v,rsvpSource:"manual",rsvpAt:Date.now()});s.className="rsvp s-"+v;});
+/* הרבנים שסומנו בתיבות שבצד (לשיוך לאחראי או לייצוא) */
+function picked(){return [...S.pick].map(id=>S.byId.get(id)).filter(r=>r&&!r.deleted)}
 /* סימון שורות לייצוא */
 $("#view").addEventListener("change",e=>{const c=e.target.closest("[data-pick]");if(!c)return;
   c.checked?S.pick.add(c.dataset.pick):S.pick.delete(c.dataset.pick);if(S.view==="list")renderList()});
